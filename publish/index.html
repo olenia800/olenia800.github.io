@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+/* A shelf of game boxes on a red wall. Planks run the full width however many boxes there are. */
+:root{color-scheme:dark;--wall:#b23a2c;--wallD:#a03226;--ink:#fff1d0;--wood:#8f5229;--woodL:#c98445;--woodD:#4a2716;--egg:#ffe27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;overflow-x:clip;color:var(--ink);font:18px/1.4 "Pixelify Sans",ui-monospace,monospace;font-variant-ligatures:none;
+  background:var(--wall) repeating-linear-gradient(90deg,var(--wallD) 0 32px,transparent 32px 64px)}
+h1,h2{font-family:"Press Start 2P",ui-monospace,monospace;font-weight:400;margin:0}
+header{padding:clamp(24px,5vh,56px) 20px 0;text-align:center}
+h1{font-size:clamp(24px,5vw,40px);line-height:1.2;text-shadow:0 4px 0 #5e1a14}
+#shelf{list-style:none;margin:0;padding:clamp(28px,5vh,52px) 20px 28px;flex:1;display:flex;flex-wrap:wrap;gap:44px clamp(28px,6vw,80px);justify-content:center;align-content:center;overflow-x:clip}
+li{width:min(100%,270px);position:relative}
+a{display:block;color:inherit;text-decoration:none;outline:0}
+.box{position:relative;z-index:1;display:flex;width:250px;max-width:100%;margin:0 auto;aspect-ratio:25/32;border:4px solid #1d1210;background:#1d1210;transform-origin:50% 100%;transition:transform .12s steps(3)}
+.spine{width:16px;flex:none;background:var(--c);box-shadow:inset 4px 0 #fff4,inset -4px 0 #0004}
+.art{flex:1;display:grid;place-items:center;overflow:hidden;background:var(--c);text-align:center}
+.art img{display:block;width:100%;height:100%;object-fit:cover}
+.art span{padding:12px;font:18px/1.6 "Press Start 2P",monospace;overflow-wrap:anywhere}
+.plank{position:relative;height:22px}
+.plank::before{content:"";position:absolute;inset:0 -100vw;background:linear-gradient(var(--woodL) 0 5px,var(--wood) 5px 17px,var(--woodD) 17px);box-shadow:0 10px 0 #0003}
+.tag{position:relative;padding-top:26px;text-align:center}
+h2{font-size:18px;line-height:1.4}
+p{margin:6px 0 0}
+.best{color:var(--egg)}
+a:hover .box,a.on .box{transform:translateY(-12px);border-color:var(--ink)}
+a.on h2{color:var(--egg)}
+a:focus-visible h2{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:8px}
+a:active .box{transform:none}
+footer{padding:14px 20px;background:#5e1a14;text-align:center;font-size:17px}
+@media(max-width:600px){li{width:calc(50% - 8px)}#shelf{gap:32px 16px;padding-inline:16px;align-content:flex-start}h2{font-size:13px}.tag{font-size:16px}.spine{width:10px}.art span{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.box{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>Game library</h1></header>
+<ul id="shelf"></ul>
+<footer>Choose with the arrow keys or D-pad, play with Enter or A. Or just click a box.</footer>
+<script src="games.js"></script>
+<script>
+{
+const shelf=document.getElementById('shelf'),store=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+// the chosen box is tracked here, not by browser focus: with only a controller the page may not have focus
+let sel=0;
+const mark=i=>{sel=i;links.forEach((a,j)=>a.classList.toggle('on',j===i))},choose=i=>{if(!links[i])return;mark(i);links[i].focus({preventScroll:true});links[i].scrollIntoView({block:'nearest'})};
+const links=GAMES.map(g=>{
+  const li=el('li'),a=el('a'),box=el('div','box'),art=el('div','art'),tag=el('div','tag');
+  a.href=g.file;a.dataset.file=g.file;a.style.setProperty('--c',g.color||'#2b6f8a');
+  const plain=()=>art.replaceChildren(el('span','',g.title));
+  if(g.cover){const i=el('img');i.alt='';i.onerror=plain;i.src=g.cover;art.append(i)}else plain();
+  box.append(el('div','spine'),art);
+  tag.append(el('h2','',g.title));if(g.blurb)tag.append(el('p','',g.blurb));
+  if(g.best)tag.append(el('p','best'));
+  a.append(box,el('div','plank'),tag);li.append(a);shelf.append(li);
+  a.addEventListener('click',()=>{try{localStorage.setItem('library-last',g.file)}catch(e){}});
+  a.addEventListener('focus',()=>mark(links.indexOf(a)));
+  return a;
+});
+if(!links.length)shelf.append(el('li','','No games yet. Add one in games.js.'));
+
+// runs on first load and when the browser's Back button restores the page
+addEventListener('pageshow',()=>{
+  GAMES.forEach((g,i)=>{if(g.best){const n=+store(g.best)||0;links[i].querySelector('.best').textContent=n?'Best score '+n:'Not played yet'}});
+  choose(Math.max(0,links.findIndex(a=>a.dataset.file===store('library-last'))));
+  prev=null;
+});
+
+function step(x,y){
+  const at=sel;if(!links.length)return;
+  if(x){choose((at+x+links.length)%links.length);return}
+  const r=links[at].getBoundingClientRect(),to=links.map(a=>({a,r:a.getBoundingClientRect()})).filter(o=>(o.r.top-r.top)*y>20)
+    .sort((m,n)=>Math.abs(m.r.top-r.top)-Math.abs(n.r.top-r.top)||Math.abs(m.r.left-r.left)-Math.abs(n.r.left-r.left))[0];
+  if(to)choose(links.indexOf(to.a));
+}
+const KEYS={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(KEYS[e.code]){e.preventDefault();step(...KEYS[e.code])}
+  else if((e.code==='Space'||e.code==='Enter')&&links[sel]){e.preventDefault();links[sel].click()}
+});
+
+let prev=null; // null: ignore whatever is still held from the game we came from
+function pad(){
+  requestAnimationFrame(pad);
+  let ps=[];try{ps=[...navigator.getGamepads()].filter(q=>q&&q.connected)}catch(e){}
+  if(!ps.length)return;
+  // every connected controller counts, so a second paired pad (8BitDo and Xbox) is not ignored
+  const now={x:0,y:0,a:false};
+  for(const p of ps){
+    const std=p.mapping==='standard',B=i=>!!p.buttons[i]?.pressed;let x=Math.round(p.axes[0]||0),y=Math.round(p.axes[1]||0);
+    if(std){x=B(14)?-1:B(15)?1:x;y=B(12)?-1:B(13)?1:y}
+    else if(p.axes.length>9&&Math.abs(p.axes[9])<=1.01&&p.axes[9]){ // 8BitDo D-pad arrives as a hat axis, clockwise from up
+      const h=Math.round((p.axes[9]+1)*3.5);x=[0,1,1,1,0,-1,-1,-1][h];y=[-1,-1,0,1,1,1,0,-1][h]}
+    now.x||=x;now.y||=y;now.a||=B(0)||B(std?9:11);
+  }
+  const{x,y}=now;
+  if(prev){
+    if(x&&x!==prev.x)step(x,0);else if(y&&y!==prev.y)step(0,y);
+    if(now.a&&!prev.a)links[sel]?.click();
+  }
+  prev=now;
+}
+requestAnimationFrame(pad);
+}
+</script>
+</body>
+</html>

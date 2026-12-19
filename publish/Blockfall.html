@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blockfall</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: arcade, playful, but tidy — a game in a proper housing.
+   IDEA: a little cabinet at night; the well is a lit window, everything else is console.
+   PICTURE: the playfield itself, large and centred, hold/next/stats docked either side.
+   COLOUR and TYPE: aubergine night #160f22, cyan accent, piece colours as the only bright notes; Chakra Petch.
+   LAYOUT: modest header, three-column deck; below 700px the well sits on top, panels under it. */
+:root{color-scheme:dark;--bg:#160f22;--panel:#221935;--edge:#3a2d52;--ink:#f3eef9;--mute:#a99cc0;--acc:#3ec9e6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% 30%,#2a1c42 0,var(--bg) 65%) fixed,var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(14px,2.5vw,28px) max(4vw,14px);max-width:1040px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{margin:0;font-size:clamp(28px,4vw,38px);line-height:1.05;font-weight:700}
+#status{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+#status i{width:10px;height:10px;border-radius:50%;background:#e5484d;flex:none}
+#status.ok i{background:#4ade80}
+#lib{background:var(--panel);border:1px solid var(--edge);border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;padding:9px 16px}
+#lib:hover{background:var(--edge)}
+#lib:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#warn{display:none;background:#b4232c;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:15px}
+.deck{display:grid;grid-template-columns:minmax(0,190px) auto minmax(0,190px);gap:18px;justify-content:center;align-items:start}
+.well{position:relative;width:clamp(200px,calc((100vh - 130px)/2),340px);max-width:100%;aspect-ratio:1/2;border-radius:10px;background:#0d0816;box-shadow:0 0 0 3px var(--edge),0 0 50px #3ec9e633}
+.well canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:10px}
+#ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px;background:#0d0816d9;border-radius:10px}
+#ov[hidden]{display:none}
+#ov b{font-size:30px;line-height:1.1}
+#ov span{color:var(--mute);font-size:15px}
+.side{display:grid;gap:14px}
+.box{background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:12px 14px}
+.box h2{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
+.mini{display:block;width:100%;height:auto}
+.stats{display:grid;gap:8px}
+.stats div{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.stats dt{color:var(--mute);font-size:14px}
+.stats dd{margin:0;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+#score{font-size:28px;color:var(--acc)}
+.keys{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:14px}
+.keys li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.keys kbd{font:600 13px "Chakra Petch",sans-serif;background:#00000044;border:1px solid var(--edge);border-radius:6px;padding:0 6px;white-space:nowrap}
+.foot{color:var(--mute);font-size:13px;margin:14px 0 0;text-align:center}
+@media(max-width:700px){.deck{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.well{grid-column:1/-1;order:-1;justify-self:center;width:min(300px,100%)}}
+</style>
+<main class="band">
+<header><a id="lib" href="index.html" data-library>Library</a><h1>Blockfall</h1><div id="status"><i></i><span id="stxt">Press any button on your controller</span></div></header>
+<div id="warn"></div>
+<div class="deck">
+  <aside class="side">
+    <div class="box"><h2>Hold</h2><canvas class="mini" id="holdc" width="160" height="90"></canvas></div>
+    <div class="box"><h2>Controls</h2>
+      <ul class="keys">
+        <li>Move <kbd>D-pad ← →</kbd></li>
+        <li>Soft drop <kbd>↓</kbd></li>
+        <li>Hard drop <kbd>D-pad ↑</kbd></li>
+        <li>Rotate ↻ <kbd>A</kbd></li>
+        <li>Rotate ↺ <kbd>B</kbd></li>
+        <li>Hold <kbd>X · Y · LB · RB</kbd></li>
+        <li>Pause <kbd>Menu</kbd></li>
+        <li>Restart <kbd>View</kbd></li>
+        <li>Library <kbd>Hold View</kbd></li>
+      </ul>
+    </div>
+  </aside>
+  <div class="well"><canvas id="cv"></canvas>
+    <div id="ov"><b id="ovt">Blockfall</b><span id="ovs">Press A or Enter to start</span></div>
+  </div>
+  <aside class="side">
+    <div class="box"><h2>Next</h2><canvas class="mini" id="nextc" width="160" height="230"></canvas></div>
+    <div class="box"><dl class="stats" style="margin:0">
+      <div><dt>Score</dt><dd id="score">0</dd></div>
+      <div><dt>Lines</dt><dd id="lines">0</dd></div>
+      <div><dt>Level</dt><dd id="level">1</dd></div>
+      <div><dt>Best</dt><dd id="best">0</dd></div>
+    </dl></div>
+  </aside>
+</div>
+<p class="foot">Left stick also moves and soft-drops. Keyboard: ← → ↓ move · Space hard drop · ↑/X rotate ↻ · Z rotate ↺ · C hold · P pause · R restart · hold L library</p>
+</main>
+
+<script>
+{
+const COLS=10,ROWS=22,HID=2,DAS=150,ARR=40,SOFT=35,LOCK=500;
+const SH={I:[[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],J:[[1,0,0],[1,1,1],[0,0,0]],L:[[0,0,1],[1,1,1],[0,0,0]],O:[[1,1],[1,1]],S:[[0,1,1],[1,1,0],[0,0,0]],T:[[0,1,0],[1,1,1],[0,0,0]],Z:[[1,1,0],[0,1,1],[0,0,0]]};
+const COL={I:'#3ec9e6',J:'#4a7dff',L:'#ff9638',O:'#f4c542',S:'#5ad16a',T:'#b465ec',Z:'#ef4b5a'};
+const rot=m=>m.map((r,y)=>r.map((_,x)=>m[m.length-1-x][y]));
+const ROT={};for(const k in SH){const a=[SH[k]];for(let i=1;i<4;i++)a.push(rot(a[i-1]));ROT[k]=a}
+const KJ={'0>1':[[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],'1>0':[[0,0],[1,0],[1,-1],[0,2],[1,2]],'1>2':[[0,0],[1,0],[1,-1],[0,2],[1,2]],'2>1':[[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],'2>3':[[0,0],[1,0],[1,1],[0,-2],[1,-2]],'3>2':[[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],'3>0':[[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],'0>3':[[0,0],[1,0],[1,1],[0,-2],[1,-2]]};
+const KI={'0>1':[[0,0],[-2,0],[1,0],[-2,-1],[1,2]],'1>0':[[0,0],[2,0],[-1,0],[2,1],[-1,-2]],'1>2':[[0,0],[-1,0],[2,0],[-1,2],[2,-1]],'2>1':[[0,0],[1,0],[-2,0],[1,-2],[-2,1]],'2>3':[[0,0],[2,0],[-1,0],[2,1],[-1,-2]],'3>2':[[0,0],[-2,0],[1,0],[-2,-1],[1,2]],'3>0':[[0,0],[1,0],[-2,0],[1,-2],[-2,1]],'0>3':[[0,0],[-1,0],[2,0],[-1,2],[2,-1]]};
+
+const $=s=>document.getElementById(s);
+const cv=$('cv'),ctx=cv.getContext('2d'),hc=$('holdc').getContext('2d'),nc=$('nextc').getContext('2d');
+let board,cur,queue,held,canHold,score,lines,level,state='title',clearing=null;
+let dropT=0,lockT=0,resets=0,lowY=0,curDir=0,lastDir=0,dasT=0,arrT=0,sdT=0;
+let best=0;try{best=+localStorage.getItem('blockfall-best')||0}catch(e){}
+$('best').textContent=best;
+
+function fits(k,r,x,y){const m=ROT[k][r];for(let j=0;j<m.length;j++)for(let i=0;i<m.length;i++)if(m[j][i]){const nx=x+i,ny=y+j;if(nx<0||nx>=COLS||ny>=ROWS)return false;if(ny>=0&&board[ny][nx])return false}return true}
+function refill(){while(queue.length<7){const b=Object.keys(SH);for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}queue.push(...b)}}
+function spawn(k){
+  if(!k){k=queue.shift();refill()}
+  const x=k==='O'?4:3;let y=1;if(!fits(k,0,x,y))y=0;
+  cur={k,r:0,x,y};dropT=0;lockT=0;resets=0;lowY=y;
+  if(!fits(k,0,x,y))gameOver();
+}
+function newGame(){board=Array.from({length:ROWS},()=>Array(COLS).fill(0));queue=[];refill();held=null;canHold=true;score=0;lines=0;level=1;clearing=null;updStats();state='play';ov(null);spawn()}
+function updStats(){$('score').textContent=score;$('lines').textContent=lines;$('level').textContent=level}
+function grav(){return Math.max(16,Math.pow(0.8-(level-1)*0.007,level-1)*1000)}
+const grounded=()=>!fits(cur.k,cur.r,cur.x,cur.y+1);
+function afterMove(){if(cur.y>lowY){lowY=cur.y;resets=0}if(grounded()&&resets<15){lockT=0;resets++}}
+function move(dx,dy){if(fits(cur.k,cur.r,cur.x+dx,cur.y+dy)){cur.x+=dx;cur.y+=dy;afterMove();return true}return false}
+function rotate(d){
+  const to=(cur.r+d+4)%4,ks=cur.k==='O'?[[0,0]]:(cur.k==='I'?KI:KJ)[cur.r+'>'+to];
+  for(const[kx,ky]of ks)if(fits(cur.k,to,cur.x+kx,cur.y-ky)){cur.r=to;cur.x+=kx;cur.y-=ky;afterMove();return}
+}
+function hardDrop(){let n=0;while(fits(cur.k,cur.r,cur.x,cur.y+1)){cur.y++;n++}score+=2*n;lock()}
+function doHold(){if(!canHold)return;canHold=false;const k=cur.k;if(held){const h=held;held=k;spawn(h)}else{held=k;spawn()}}
+function lock(){
+  const m=ROT[cur.k][cur.r];let above=true;
+  for(let j=0;j<m.length;j++)for(let i=0;i<m.length;i++)if(m[j][i]){const y=cur.y+j;if(y>=0)board[y][cur.x+i]=cur.k;if(y>=HID)above=false}
+  canHold=true;
+  if(above){gameOver();return}
+  const full=[];board.forEach((r,i)=>{if(r.every(c=>c))full.push(i)});
+  if(full.length){
+    clearing={rows:full,t:0};cur=null;
+    score+=[0,100,300,500,800][full.length]*level;lines+=full.length;level=Math.floor(lines/10)+1;
+    rumble(full.length);
+  }else spawn();
+  updStats();
+}
+function finishClear(){board=board.filter((_,i)=>!clearing.rows.includes(i));while(board.length<ROWS)board.unshift(Array(COLS).fill(0));clearing=null;spawn()}
+function gameOver(){
+  state='over';cur=null;
+  if(score>best){best=score;try{localStorage.setItem('blockfall-best',best)}catch(e){}$('best').textContent=best}
+  ov('Game over','Score '+score+' · press A or Enter to play again');rumble(4);
+}
+function ov(t,s){if(t===null){$('ov').hidden=true;return}$('ov').hidden=false;$('ovt').textContent=t;$('ovs').textContent=s}
+
+/* ---------- input ---------- */
+const K={},T={};const kk=c=>!!(K[c]||T[c]);
+const GAME=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Space','KeyZ','KeyX','KeyC','KeyP','KeyR','Enter','Escape','ShiftLeft','ShiftRight'];
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('a')&&(e.code==='Enter'))return;if(GAME.includes(e.code)){e.preventDefault();K[e.code]=true;if(!e.repeat)T[e.code]=true}});
+addEventListener('keyup',e=>{K[e.code]=false});
+addEventListener('blur',()=>{for(const k in K)K[k]=T[k]=false;if(state==='play'){state='paused';ov('Paused','Press Menu or P to resume')}});
+let pad=null,padId=null,prev={},blocked=false;
+function readPad(){
+  let ps=[];try{ps=navigator.getGamepads?navigator.getGamepads():[]}catch(e){if(!blocked){blocked=true;const w=$('warn');w.textContent='Controller access is blocked in this embedded view — open the page in its own browser tab.';w.style.display='block'}}
+  pad=null;for(const p of ps||[])if(p&&p.connected){pad=p;break}
+  const id=pad?pad.id:null;
+  if(id!==padId){padId=id;$('status').classList.toggle('ok',!!pad);$('stxt').textContent=pad?pad.id:'Press any button on your controller'}
+}
+function rumble(n){try{const v=pad&&pad.vibrationActuator;if(v&&v.playEffect)v.playEffect('dual-rumble',{duration:90+n*40,strongMagnitude:Math.min(1,.15*n),weakMagnitude:.4}).catch(()=>{})}catch(e){}}
+function input(){
+  readPad();
+  const B=i=>!!(pad&&pad.buttons[i]&&pad.buttons[i].pressed),ax=i=>pad&&pad.axes[i]||0;
+  return{
+    left:B(14)||ax(0)<-.5||kk('ArrowLeft'), right:B(15)||ax(0)>.5||kk('ArrowRight'),
+    down:B(13)||ax(1)>.5||kk('ArrowDown'), hard:B(12)||kk('Space'),
+    rotR:B(0)||kk('ArrowUp')||kk('KeyX'), rotL:B(1)||kk('KeyZ'),
+    hold:B(2)||B(3)||B(4)||B(5)||kk('KeyC')||kk('ShiftLeft')||kk('ShiftRight'),
+    pause:B(9)||kk('KeyP')||kk('Escape'), start:B(0)||B(9)||kk('Enter')||kk('Space'), restart:B(8)||kk('KeyR')
+  };
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(t){
+  const dt=Math.min(50,t-last);last=t;
+  const h=input(),p=a=>h[a]&&!prev[a];
+  if(state==='title'||state==='over'){if(p('start'))newGame()}
+  else if(state==='paused'){if(p('pause')||p('start'))state='play',ov(null);else if(p('restart'))newGame()}
+  else if(state==='play'){
+    if(p('restart'))newGame();
+    else if(p('pause')){state='paused';ov('Paused','Press Menu or P to resume · View or R to restart')}
+    else if(clearing){clearing.t+=dt;if(clearing.t>=180)finishClear()}
+    else if(cur)play(h,p,dt);
+  }
+  prev=h;for(const k in T)T[k]=false;draw();requestAnimationFrame(frame);
+}
+function play(h,p,dt){
+  if(p('hold')){doHold();if(!cur)return}
+  if(p('rotR'))rotate(1);if(p('rotL'))rotate(-1);
+  if(p('hard')){hardDrop();return}
+  if(p('left'))lastDir=-1;if(p('right'))lastDir=1;
+  const dir=h.left&&h.right?lastDir:h.left?-1:h.right?1:0;
+  if(dir!==curDir){curDir=dir;dasT=0;arrT=0;if(dir)move(dir,0)}
+  else if(dir){dasT+=dt;if(dasT>=DAS){arrT+=dt;while(arrT>=ARR){arrT-=ARR;if(!move(dir,0)){arrT=0;break}}}}
+  if(h.down){if(p('down'))sdT=SOFT;sdT+=dt;while(sdT>=SOFT){sdT-=SOFT;if(move(0,1)){score++;dropT=0}else{sdT=0;break}}updStats()}else sdT=0;
+  dropT+=dt;if(dropT>=grav()){dropT=0;move(0,1)}
+  if(grounded()){lockT+=dt;if(lockT>=LOCK)lock()}else lockT=0;
+}
+
+/* ---------- drawing ---------- */
+let S=20;
+const ro=new ResizeObserver(()=>{const d=devicePixelRatio||1,w=cv.clientWidth,hh=cv.clientHeight;cv.width=Math.round(w*d);cv.height=Math.round(hh*d);S=cv.width/COLS});
+ro.observe(cv);
+function blk(c,x,y,s,col,a){
+  c.globalAlpha=a==null?1:a;c.fillStyle=col;c.fillRect(x+1,y+1,s-2,s-2);
+  c.fillStyle='#ffffff55';c.fillRect(x+1,y+1,s-2,Math.max(2,s*.14));c.fillRect(x+1,y+1,Math.max(2,s*.14),s-2);
+  c.fillStyle='#00000040';c.fillRect(x+1,y+s-1-Math.max(2,s*.14),s-2,Math.max(2,s*.14));
+  c.globalAlpha=1;
+}
+function draw(){
+  const W=cv.width,H=cv.height;ctx.fillStyle='#0d0816';ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='#ffffff0d';ctx.lineWidth=1;ctx.beginPath();
+  for(let i=1;i<COLS;i++){ctx.moveTo(i*S+.5,0);ctx.lineTo(i*S+.5,H)}for(let j=1;j<ROWS-HID;j++){ctx.moveTo(0,j*S+.5);ctx.lineTo(W,j*S+.5)}ctx.stroke();
+  if(!board)return;
+  for(let y=HID;y<ROWS;y++)for(let x=0;x<COLS;x++)if(board[y][x])blk(ctx,x*S,(y-HID)*S,S,COL[board[y][x]]);
+  if(clearing){ctx.fillStyle='#ffffff';ctx.globalAlpha=1-clearing.t/180;for(const r of clearing.rows)ctx.fillRect(0,(r-HID)*S,W,S);ctx.globalAlpha=1}
+  if(cur&&state!=='over'){
+    const m=ROT[cur.k][cur.r];let gy=cur.y;while(fits(cur.k,cur.r,cur.x,gy+1))gy++;
+    for(let j=0;j<m.length;j++)for(let i=0;i<m.length;i++)if(m[j][i]){
+      const x=(cur.x+i)*S,yg=(gy+j-HID)*S,y=(cur.y+j-HID)*S;
+      if(gy+j>=HID){ctx.strokeStyle=COL[cur.k];ctx.globalAlpha=.45;ctx.lineWidth=2;ctx.strokeRect(x+2,yg+2,S-4,S-4);ctx.globalAlpha=1}
+      if(cur.y+j>=HID)blk(ctx,x,y,S,COL[cur.k]);
+    }
+  }
+  mini(hc,held?[held]:[],canHold?1:.35);mini(nc,queue?queue.slice(0,3):[],1);
+}
+function mini(c,ks,a){
+  const W=c.canvas.width;c.clearRect(0,0,W,c.canvas.height);const s=22;
+  ks.forEach((k,n)=>{
+    const m=ROT[k][0];let x0=9,x1=-1,y0=9,y1=-1;
+    m.forEach((r,j)=>r.forEach((v,i)=>{if(v){x0=Math.min(x0,i);x1=Math.max(x1,i);y0=Math.min(y0,j);y1=Math.max(y1,j)}}));
+    const ox=(W-(x1-x0+1)*s)/2,oy=12+n*76+(52-(y1-y0+1)*s)/2;
+    m.forEach((r,j)=>r.forEach((v,i)=>{if(v)blk(c,ox+(i-x0)*s,oy+(j-y0)*s,s,COL[k],a)}));
+  });
+}
+requestAnimationFrame(frame);
+}
+</script>
+<script src="library.js"></script>
+</body>
+</html>

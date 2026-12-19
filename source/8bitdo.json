@@ -1,0 +1,57 @@
+{
+  "app": "sn30-tester",
+  "version": 1,
+  "saved": "12/7/2026, 10:24:03 PM",
+  "controller": {
+    "id": "8Bitdo SN30 Pro (Vendor: 2dc8 Product: 6101)",
+    "mapping": "none",
+    "buttons": 16,
+    "axes": 10
+  },
+  "dpadHatAxis": 9,
+  "buttons": {
+    "B": 1,
+    "A": 0,
+    "Y": 4,
+    "X": 3,
+    "L": 6,
+    "R": 7,
+    "L2": 8,
+    "R2": 9,
+    "Select": 10,
+    "Start": 11,
+    "L3": 13,
+    "R3": 14,
+    "Up": -1,
+    "Down": -1,
+    "Left": -1,
+    "Right": {
+      "a": 9,
+      "s": -1
+    },
+    "Home": 2,
+    "Star": 17
+  },
+  "sticks": {
+    "ls": [
+      {
+        "a": 0,
+        "s": 1
+      },
+      {
+        "a": 1,
+        "s": 1
+      }
+    ],
+    "rs": [
+      {
+        "a": 2,
+        "s": 1
+      },
+      {
+        "a": 5,
+        "s": 1
+      }
+    ]
+  }
+}

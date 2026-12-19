@@ -6,12 +6,12 @@
   if (!link) {
     link = document.createElement('a');
     link.href = 'index.html';
-    link.textContent = 'Library';
+    link.textContent = 'Игры';
     link.style.cssText = 'position:fixed;left:12px;top:12px;z-index:9999;padding:12px 16px;background:#fff1d0;color:#3d2016;font:600 16px/1.2 system-ui,sans-serif;text-decoration:none;border-radius:4px';
     document.body.append(link);
   }
   const note = document.createElement('div');
-  note.textContent = document.documentElement.lang === 'ru' ? 'Держи ещё, чтобы выйти к играм' : 'Keep holding to go to the library';
+  note.textContent = 'Держи ещё, чтобы выйти к играм';
   note.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9999;padding:10px 16px;background:#fff1d0;color:#3d2016;font:600 16px/1.3 system-ui,sans-serif;white-space:nowrap;pointer-events:none';
   note.hidden = true;
   document.body.append(note);

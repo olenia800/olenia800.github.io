@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Game library</title>
+<title>Библиотека игр</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
@@ -39,9 +39,9 @@ footer{padding:14px 20px;background:#5e1a14;text-align:center;font-size:17px}
 </style>
 </head>
 <body>
-<header><h1>Game library</h1></header>
+<header><h1>Библиотека игр</h1></header>
 <ul id="shelf"></ul>
-<footer>Choose with the arrow keys or D-pad, play with Enter or A. Or just click a box.</footer>
+<footer>Выбирай стрелками или крестовиной, запускай клавишей Enter или кнопкой A. Или просто нажми на коробку.</footer>
 <script src="games.js"></script>
 <script>
 {
@@ -63,11 +63,11 @@ const links=GAMES.map(g=>{
   a.addEventListener('focus',()=>mark(links.indexOf(a)));
   return a;
 });
-if(!links.length)shelf.append(el('li','','No games yet. Add one in games.js.'));
+if(!links.length)shelf.append(el('li','','Игр пока нет. Добавь игру в games.js.'));
 
 // runs on first load and when the browser's Back button restores the page
 addEventListener('pageshow',()=>{
-  GAMES.forEach((g,i)=>{if(g.best){const n=+store(g.best)||0;links[i].querySelector('.best').textContent=n?(g.bestLabel||'Best score')+' '+n:'Not played yet'}});
+  GAMES.forEach((g,i)=>{if(g.best){const n=+store(g.best)||0;links[i].querySelector('.best').textContent=n?(g.bestLabel||'Рекорд')+': '+n:'Ещё не играли'}});
   choose(Math.max(0,links.findIndex(a=>a.dataset.file===store('library-last'))));
   prev=null;
 });

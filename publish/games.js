@@ -12,12 +12,12 @@
 //   cover  box art, 3:4 portrait (600 x 800 is ideal), SVG or PNG; without it the box shows the title
 //   color  colour of the box's spine
 //   best   the localStorage key where the game keeps its best score
-//   bestLabel  what the best number is, when it is not a score (default 'Best score')
+//   bestLabel  what the best number is, when it is not a score (default 'Рекорд')
 const GAMES = [
   {
     title: 'Крылья огня',
     file: 'emberwing.html',
-    blurb: 'Pick one of eleven dragons and beat nine bosses on nine levels.',
+    blurb: 'Выбери одного из одиннадцати драконов и победи девять боссов на девяти уровнях.',
     cover: 'covers/emberwing.svg',
     color: '#c8382c',
     best: 'emberwing-best',
@@ -25,34 +25,34 @@ const GAMES = [
   {
     title: 'Крылья огня 2',
     file: 'emberwing-2.html',
-    blurb: 'The same dragon battle, repainted: smooth storybook art and a glass HUD.',
+    blurb: 'Та же битва драконов в новом облике: сказочная графика и стеклянное меню.',
     cover: 'covers/emberwing-2.svg',
     color: '#2f6a9a',
     best: 'emberwing-best',
   },
   {
-    title: 'Egganoid',
+    title: 'Яйканоид',
     file: 'egganoid.html',
-    blurb: 'Whack a dragon egg through castle walls until it hatches.',
+    blurb: 'Отбивай драконье яйцо сквозь стены замка, пока из него не вылупится дракончик.',
     cover: 'covers/egganoid.svg',
     color: '#2f8f4a',
     best: 'egganoid-best',
   },
   {
-    title: 'Blockfall',
+    title: 'Блокопад',
     file: 'blockfall.html',
-    blurb: 'Stack the falling blocks and clear full lines.',
+    blurb: 'Складывай падающие блоки и собирай полные линии.',
     cover: 'covers/blockfall.svg',
     color: '#6a3fa0',
     best: 'blockfall-best',
   },
   {
-    title: 'Sky Roller',
+    title: 'Небесный шар',
     file: 'sky-roller.html',
-    blurb: 'Roll a ball along tracks in the sky, dodge traps and collect gems.',
+    blurb: 'Кати шар по трассам в облаках, уворачивайся от ловушек и собирай кристаллы.',
     cover: 'covers/sky-roller.svg',
     color: '#ff4f8b',
     best: 'skyroller.level',
-    bestLabel: 'Level',
+    bestLabel: 'Уровень',
   },
 ];

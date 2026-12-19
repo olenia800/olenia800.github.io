@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Egganoid</title>
+<title>Яйканоид</title>
 <meta name="claude:search" content="An 8-bit pixel-art brick breaker in the style of Arkanoid and Breakout. You play a green dragon holding a wooden plank and bat an egg into castle walls, collecting pick-ups, until the egg hatches into a baby dragon. Six levels, played with keyboard, mouse, touch or a game controller.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
@@ -51,37 +51,37 @@ li canvas{width:36px;height:36px;flex:none}
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <header id="hud" class="sign">
-  <h1>Egganoid</h1>
+  <h1>Яйканоид</h1>
   <dl>
-    <div><dt>Score</dt><dd id="score">0</dd></div>
-    <div><dt>Best</dt><dd id="best">0</dd></div>
-    <div><dt>Level</dt><dd id="level">1</dd></div>
-    <div><dt>Eggs</dt><dd id="lives">3</dd></div>
-    <div><dt>Hatched</dt><dd id="hatched">0</dd></div>
+    <div><dt>Очки</dt><dd id="score">0</dd></div>
+    <div><dt>Рекорд</dt><dd id="best">0</dd></div>
+    <div><dt>Уровень</dt><dd id="level">1</dd></div>
+    <div><dt>Яйца</dt><dd id="lives">3</dd></div>
+    <div><dt>Птенцы</dt><dd id="hatched">0</dd></div>
   </dl>
-  <a href="index.html" data-library>Library</a>
-  <button id="pause" aria-label="Pause">II</button>
-  <button id="mute" aria-label="Sound" aria-pressed="true">On</button>
+  <a href="index.html" data-library>Игры</a>
+  <button id="pause" aria-label="Пауза">II</button>
+  <button id="mute" aria-label="Звук" aria-pressed="true">Вкл</button>
 </header>
 <div id="row">
   <aside class="sign keys">
-    <h2>How to play</h2>
+    <h2>Как играть</h2>
     <ul>
-      <li>Move the dragon<small>← → or A D, mouse, finger, D-pad or stick</small></li>
-      <li>Throw the egg<small>Space, click, tap or A</small></li>
-      <li>Swing the plank<small>Same button, just as the egg lands. A timed whack smashes through three bricks.</small></li>
-      <li>Pause<small>P or Start</small></li>
-      <li>Sound<small>M</small></li>
-      <li>Back to the library<small>Hold L or Select</small></li>
+      <li>Двигать дракона<small>← → или A D, мышь, палец, крестовина или стик</small></li>
+      <li>Подбросить яйцо<small>Пробел, щелчок, касание или A</small></li>
+      <li>Ударить доской<small>Та же кнопка, в момент, когда яйцо падает на доску. Точный удар пробивает три кирпича.</small></li>
+      <li>Пауза<small>P или Start</small></li>
+      <li>Звук<small>M</small></li>
+      <li>Выйти к играм<small>Держи L или Select</small></li>
     </ul>
   </aside>
   <div id="fit"><div id="stage" class="menu">
-    <canvas id="cv" width="236" height="272" role="img" aria-label="Game field: a dragon with a wooden plank below a castle wall"></canvas>
+    <canvas id="cv" width="236" height="272" role="img" aria-label="Поле игры: дракон с деревянной доской под стеной замка"></canvas>
     <div id="toast" aria-live="polite"></div>
-    <div id="ov"><b id="ovt">Egganoid</b><span id="ovs">Whack the egg through the castle walls until it hatches.</span><button id="go">Play</button></div>
+    <div id="ov"><b id="ovt">Яйканоид</b><span id="ovs">Отбивай яйцо сквозь стены замка, пока из него не вылупится дракончик.</span><button id="go">Играть</button></div>
   </div></div>
   <aside class="sign">
-    <h2>Pick-ups</h2>
+    <h2>Бонусы</h2>
     <ul id="ups"></ul>
   </aside>
 </div>
@@ -135,7 +135,7 @@ triple:spr(['.....oo.....','....ohho....','...ohhhho...','...ohrhho...','.oo.ohh
 fire:spr(['........og..','.......ogo..','......oggo..','....oorrro..','...orrrrrro.','..orkrrrrro.','..orkrrrrRo.','..orrrrrRo..','..orrrrRo...','.orrrRRo....','orrRoo......','.ooo........']),
 slow:spr(['.........oo.','.......oohco','......ohccho','.....occhcco','....ohchcCo.','...occhccCo.','...ochccCo..','..ochccCo...','..oCcCoo....','..oooo......','.oo.........','oo..........']),
 life:spr(['....oooo....','...ohhhho...','..ohhhhhho..','..ohrrhhho..','.ohhrrhhhho.','.ohhhhhhhho.','.ohhhhhrrho.','.ohhhhhrrho.','.othhhhhhto.','..otthhtto..','...otttto...','....oooo....'])};
-const UPS={wide:['Long plank','A wider bat for 20 seconds'],triple:['Three eggs','Keep any one of them in play'],fire:['Hot chilli','The dragon breathes fire'],slow:['Feather','The egg floats more slowly'],life:['Spare egg','One more try']};
+const UPS={wide:['Длинная доска','Доска шире на 20 секунд'],triple:['Три яйца','Достаточно удержать в игре одно'],fire:['Острый перец','Дракон дышит огнём'],slow:['Пёрышко','Яйцо летит медленнее'],life:['Запасное яйцо','Ещё одна попытка']};
 for(const k in UPS){const li=document.createElement('li'),t=document.createElement('span');t.textContent=UPS[k][0]+'. '+UPS[k][1]+'.';li.append(make(12,12,g=>g.drawImage(ICON[k],0,0)),t);$('ups').append(li)}
 
 /* egg: 16 tumbling frames x 4 crack stages, sampled from an egg-shaped function */
@@ -207,9 +207,9 @@ function hud(){if(score>best){best=score;try{localStorage.setItem('egganoid-best
 function toast(t,s=1.3){$('toast').textContent=t;toastT=s}
 function menu(t,s,b){const on=t!=null;$('ov').hidden=!on;$('stage').classList.toggle('menu',on);if(on){$('ovt').textContent=t;$('ovs').textContent=s;$('go').textContent=b}}
 function serve(){balls=[{x:dx,y:PY-7,vx:0,vy:0,a:0,stuck:true,sp:118+Math.min(level,9)*7,pierce:0}];items=[];bolts=[];fx={wide:0,fire:0,slow:0};combo=0;state='play'}
-function load(n){level=n;grid=LEVELS[n%LEVELS.length].map(r=>[...r].map(k=>k==='.'?null:{k,hp:k==='S'?2:1,f:0}));total=left();hud();serve();toast('Level '+(n+1))}
+function load(n){level=n;grid=LEVELS[n%LEVELS.length].map(r=>[...r].map(k=>k==='.'?null:{k,hp:k==='S'?2:1,f:0}));total=left();hud();serve();toast('Уровень '+(n+1))}
 function newGame(){score=0;lives=3;hatched=0;babies=[];bits=[];pops=[];menu(null);load(0)}
-function pause(){if(state==='title'||state==='over')return;if(state==='paused'){state=was;menu(null)}else{was=state;state='paused';menu('Paused','The egg will wait for you.','Resume')}}
+function pause(){if(state==='title'||state==='over')return;if(state==='paused'){state=was;menu(null)}else{was=state;state='paused';menu('Пауза','Яйцо тебя подождёт.','Дальше')}}
 function act(){
   wake();
   if(state==='title'||state==='over')return newGame();
@@ -228,7 +228,7 @@ const SND={wall:()=>tone(330,0,.04),plank:()=>{tone(190,0,.07,120);tone(95,0,.08
 up:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.06,.08)),splat:()=>{tone(300,0,.3,50,'sawtooth',.06);tone(110,.1,.3,40,'triangle',.18)},hatch:()=>[392,523,659,784,659,784,1047].forEach((f,i)=>tone(f,.9+i*.1,.13)),over:()=>[392,349,311,196].forEach((f,i)=>tone(f,i*.18,.2))};
 const snd=k=>SND[k]();
 function mute(){sound=!sound;showMute();try{localStorage.setItem('egganoid-sound',sound?'on':'off')}catch(e){}wake()}
-function showMute(){$('mute').textContent=sound?'On':'Off';$('mute').setAttribute('aria-pressed',sound)}
+function showMute(){$('mute').textContent=sound?'Вкл':'Выкл';$('mute').setAttribute('aria-pressed',sound)}
 
 /* ---------- input ---------- */
 const K={};let aim=null,padPrev={};
@@ -295,7 +295,7 @@ function moveBall(b,dt){
     const py=PY-bumpY();
     if(b.vy>0&&b.y+R>=py&&b.y<PY+7&&Math.abs(b.x-dx)<half+R-1){
       const a=clamp((b.x-dx)/half,-1,1)*1.08;b.vx=Math.sin(a);b.vy=-Math.cos(a);b.y=py-R;b.sp=Math.min(b.sp+2.5,215);combo=0;quiet=0;
-      if(swing>0){b.pierce=3;shake=.2;snd('whack');toast('Whack!',.6);burst(b.x,b.y+4,['#ffffff','#ffd45c','#ff6b4a'],12,110)}
+      if(swing>0){b.pierce=3;shake=.2;snd('whack');toast('Бах!',.6);burst(b.x,b.y+4,['#ffffff','#ffd45c','#ff6b4a'],12,110)}
       else{b.pierce=0;bump=.15;snd('plank');burst(b.x,b.y+4,['#b8733d','#7a4526'],4,40)}
       continue;
     }
@@ -330,9 +330,9 @@ function update(dt){
   for(const p of pops){p.y-=22*dt;p.t-=dt}pops=pops.filter(p=>p.t>0);
   for(const r of grid)for(const b of r)if(b&&b.f>0)b.f-=dt;
   for(const b of babies){if(b.y<GY){b.v+=300*dt;b.y=Math.min(GY,b.y+b.v*dt)}else if(!calm){b.x+=b.d*9*dt;if(b.x<b.h-12||b.x>b.h+12)b.d=b.x<b.h?1:-1}}
-  if(state==='splat'){stT+=dt;if(stT>1.2){splat=null;if(lives<1){state='over';snd('over');menu('Game over',`Score ${score}. Baby dragons hatched: ${hatched}.`,'Play again')}else serve()}return}
+  if(state==='splat'){stT+=dt;if(stT>1.2){splat=null;if(lives<1){state='over';snd('over');menu('Игра окончена',`Очки: ${score}. Вылупилось дракончиков: ${hatched}.`,'Ещё раз')}else serve()}return}
   if(state==='hatch'){stT+=dt;
-    if(stT>.9&&!hat.out){hat.out=true;hatched++;hud();burst(hat.x,hat.y,['#ffe9b8','#ffffff','#e8593f','#dba86c'],30,120);toast('It hatched!',1.8);
+    if(stT>.9&&!hat.out){hat.out=true;hatched++;hud();burst(hat.x,hat.y,['#ffe9b8','#ffffff','#e8593f','#dba86c'],30,120);toast('Вылупился!',1.8);
       if(babies.length>7)babies.shift();const slot=[22,212,52,182,82,152,112,132][(hatched-1)%8];babies.push({x:hat.x,y:hat.y+7,v:-110,d:1,h:slot})}
     if(hat.out){const b=babies[babies.length-1];b.x+=(b.h-b.x)*Math.min(1,dt*3)}
     if(stT>3)load(level+1);return}

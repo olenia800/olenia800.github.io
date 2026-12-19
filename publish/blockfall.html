@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Blockfall</title>
+<title>Блокопад</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: arcade, playful, but tidy — a game in a proper housing.
    IDEA: a little cabinet at night; the well is a lit window, everything else is console.
@@ -14,7 +14,7 @@
    LAYOUT: modest header, three-column deck; below 700px the well sits on top, panels under it. */
 :root{color-scheme:dark;--bg:#160f22;--panel:#221935;--edge:#3a2d52;--ink:#f3eef9;--mute:#a99cc0;--acc:#3ec9e6}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:radial-gradient(ellipse at 50% 30%,#2a1c42 0,var(--bg) 65%) fixed,var(--bg);color:var(--ink);font:16px/1.5 "Chakra Petch",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body{margin:0;background:radial-gradient(ellipse at 50% 30%,#2a1c42 0,var(--bg) 65%) fixed,var(--bg);color:var(--ink);font:16px/1.5 "Exo 2",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 .band{padding:clamp(14px,2.5vw,28px) max(4vw,14px);max-width:1040px;margin:0 auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -48,44 +48,44 @@ h1{margin:0;font-size:clamp(28px,4vw,38px);line-height:1.05;font-weight:700}
 #score{font-size:28px;color:var(--acc)}
 .keys{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:14px}
 .keys li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
-.keys kbd{font:600 13px "Chakra Petch",sans-serif;background:#00000044;border:1px solid var(--edge);border-radius:6px;padding:0 6px;white-space:nowrap}
+.keys kbd{font:600 13px "Exo 2",sans-serif;background:#00000044;border:1px solid var(--edge);border-radius:6px;padding:0 6px;white-space:nowrap}
 .foot{color:var(--mute);font-size:13px;margin:14px 0 0;text-align:center}
 @media(max-width:700px){.deck{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.well{grid-column:1/-1;order:-1;justify-self:center;width:min(300px,100%)}}
 </style>
 <main class="band">
-<header><a id="lib" href="index.html" data-library>Library</a><h1>Blockfall</h1><div id="status"><i></i><span id="stxt">Press any button on your controller</span></div></header>
+<header><a id="lib" href="index.html" data-library>Игры</a><h1>Блокопад</h1><div id="status"><i></i><span id="stxt">Нажми любую кнопку на контроллере</span></div></header>
 <div id="warn"></div>
 <div class="deck">
   <aside class="side">
-    <div class="box"><h2>Hold</h2><canvas class="mini" id="holdc" width="160" height="90"></canvas></div>
-    <div class="box"><h2>Controls</h2>
+    <div class="box"><h2>Запас</h2><canvas class="mini" id="holdc" width="160" height="90"></canvas></div>
+    <div class="box"><h2>Управление</h2>
       <ul class="keys">
-        <li>Move <kbd>D-pad ← →</kbd></li>
-        <li>Soft drop <kbd>↓</kbd></li>
-        <li>Hard drop <kbd>D-pad ↑</kbd></li>
-        <li>Rotate ↻ <kbd>A</kbd></li>
-        <li>Rotate ↺ <kbd>B</kbd></li>
-        <li>Hold <kbd>X · Y · LB · RB</kbd></li>
-        <li>Pause <kbd>Menu</kbd></li>
-        <li>Restart <kbd>View</kbd></li>
-        <li>Library <kbd>Hold View</kbd></li>
+        <li>Сдвиг <kbd>✚ ← →</kbd></li>
+        <li>Ускорить <kbd>↓</kbd></li>
+        <li>Уронить <kbd>✚ ↑</kbd></li>
+        <li>Поворот ↻ <kbd>A</kbd></li>
+        <li>Поворот ↺ <kbd>B</kbd></li>
+        <li>В запас <kbd>X · Y · LB · RB</kbd></li>
+        <li>Пауза <kbd>Menu</kbd></li>
+        <li>Заново <kbd>View</kbd></li>
+        <li>К играм <kbd>Держать View</kbd></li>
       </ul>
     </div>
   </aside>
   <div class="well"><canvas id="cv"></canvas>
-    <div id="ov"><b id="ovt">Blockfall</b><span id="ovs">Press A or Enter to start</span></div>
+    <div id="ov"><b id="ovt">Блокопад</b><span id="ovs">Нажми A или Enter, чтобы начать</span></div>
   </div>
   <aside class="side">
-    <div class="box"><h2>Next</h2><canvas class="mini" id="nextc" width="160" height="230"></canvas></div>
+    <div class="box"><h2>Дальше</h2><canvas class="mini" id="nextc" width="160" height="230"></canvas></div>
     <div class="box"><dl class="stats" style="margin:0">
-      <div><dt>Score</dt><dd id="score">0</dd></div>
-      <div><dt>Lines</dt><dd id="lines">0</dd></div>
-      <div><dt>Level</dt><dd id="level">1</dd></div>
-      <div><dt>Best</dt><dd id="best">0</dd></div>
+      <div><dt>Очки</dt><dd id="score">0</dd></div>
+      <div><dt>Линии</dt><dd id="lines">0</dd></div>
+      <div><dt>Уровень</dt><dd id="level">1</dd></div>
+      <div><dt>Рекорд</dt><dd id="best">0</dd></div>
     </dl></div>
   </aside>
 </div>
-<p class="foot">Left stick also moves and soft-drops. Keyboard: ← → ↓ move · Space hard drop · ↑/X rotate ↻ · Z rotate ↺ · C hold · P pause · R restart · hold L library</p>
+<p class="foot">Левый стик тоже сдвигает и ускоряет. Клавиатура: ← → ↓ сдвиг · Пробел уронить · ↑/X поворот ↻ · Z поворот ↺ · C в запас · P пауза · R заново · держи L, чтобы выйти к играм</p>
 </main>
 
 <script>
@@ -142,7 +142,7 @@ function finishClear(){board=board.filter((_,i)=>!clearing.rows.includes(i));whi
 function gameOver(){
   state='over';cur=null;
   if(score>best){best=score;try{localStorage.setItem('blockfall-best',best)}catch(e){}$('best').textContent=best}
-  ov('Game over','Score '+score+' · press A or Enter to play again');rumble(4);
+  ov('Игра окончена','Очки: '+score+' · нажми A или Enter, чтобы сыграть ещё');rumble(4);
 }
 function ov(t,s){if(t===null){$('ov').hidden=true;return}$('ov').hidden=false;$('ovt').textContent=t;$('ovs').textContent=s}
 
@@ -151,13 +151,13 @@ const K={},T={};const kk=c=>!!(K[c]||T[c]);
 const GAME=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Space','KeyZ','KeyX','KeyC','KeyP','KeyR','Enter','Escape','ShiftLeft','ShiftRight'];
 addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('a')&&(e.code==='Enter'))return;if(GAME.includes(e.code)){e.preventDefault();K[e.code]=true;if(!e.repeat)T[e.code]=true}});
 addEventListener('keyup',e=>{K[e.code]=false});
-addEventListener('blur',()=>{for(const k in K)K[k]=T[k]=false;if(state==='play'){state='paused';ov('Paused','Press Menu or P to resume')}});
+addEventListener('blur',()=>{for(const k in K)K[k]=T[k]=false;if(state==='play'){state='paused';ov('Пауза','Нажми Menu или P, чтобы продолжить')}});
 let pad=null,padId=null,prev={},blocked=false;
 function readPad(){
-  let ps=[];try{ps=navigator.getGamepads?navigator.getGamepads():[]}catch(e){if(!blocked){blocked=true;const w=$('warn');w.textContent='Controller access is blocked in this embedded view — open the page in its own browser tab.';w.style.display='block'}}
+  let ps=[];try{ps=navigator.getGamepads?navigator.getGamepads():[]}catch(e){if(!blocked){blocked=true;const w=$('warn');w.textContent='Во встроенном окне доступ к контроллеру закрыт: открой страницу в отдельной вкладке браузера.';w.style.display='block'}}
   pad=null;for(const p of ps||[])if(p&&p.connected){pad=p;break}
   const id=pad?pad.id:null;
-  if(id!==padId){padId=id;$('status').classList.toggle('ok',!!pad);$('stxt').textContent=pad?pad.id:'Press any button on your controller'}
+  if(id!==padId){padId=id;$('status').classList.toggle('ok',!!pad);$('stxt').textContent=pad?pad.id:'Нажми любую кнопку на контроллере'}
 }
 function rumble(n){try{const v=pad&&pad.vibrationActuator;if(v&&v.playEffect)v.playEffect('dual-rumble',{duration:90+n*40,strongMagnitude:Math.min(1,.15*n),weakMagnitude:.4}).catch(()=>{})}catch(e){}}
 function input(){
@@ -181,7 +181,7 @@ function frame(t){
   else if(state==='paused'){if(p('pause')||p('start'))state='play',ov(null);else if(p('restart'))newGame()}
   else if(state==='play'){
     if(p('restart'))newGame();
-    else if(p('pause')){state='paused';ov('Paused','Press Menu or P to resume · View or R to restart')}
+    else if(p('pause')){state='paused';ov('Пауза','Нажми Menu или P, чтобы продолжить · View или R, чтобы начать заново')}
     else if(clearing){clearing.t+=dt;if(clearing.t>=180)finishClear()}
     else if(cur)play(h,p,dt);
   }

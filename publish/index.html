@@ -67,7 +67,7 @@ if(!links.length)shelf.append(el('li','','No games yet. Add one in games.js.'));
 
 // runs on first load and when the browser's Back button restores the page
 addEventListener('pageshow',()=>{
-  GAMES.forEach((g,i)=>{if(g.best){const n=+store(g.best)||0;links[i].querySelector('.best').textContent=n?'Best score '+n:'Not played yet'}});
+  GAMES.forEach((g,i)=>{if(g.best){const n=+store(g.best)||0;links[i].querySelector('.best').textContent=n?(g.bestLabel||'Best score')+' '+n:'Not played yet'}});
   choose(Math.max(0,links.findIndex(a=>a.dataset.file===store('library-last'))));
   prev=null;
 });

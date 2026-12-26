@@ -23,14 +23,6 @@ const GAMES = [
     best: 'emberwing-best',
   },
   {
-    title: 'Крылья огня 2',
-    file: 'emberwing-2.html',
-    blurb: 'Та же битва драконов в новом облике: сказочная графика и стеклянное меню.',
-    cover: 'covers/emberwing-2.svg',
-    color: '#2f6a9a',
-    best: 'emberwing-best',
-  },
-  {
     title: 'Яйканоид',
     file: 'egganoid.html',
     blurb: 'Отбивай драконье яйцо сквозь стены замка, пока из него не вылупится дракончик.',

@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Блокопад</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: arcade, playful, but tidy — a game in a proper housing.
    IDEA: a little cabinet at night; the well is a lit window, everything else is console.
@@ -53,7 +51,7 @@ h1{margin:0;font-size:clamp(28px,4vw,38px);line-height:1.05;font-weight:700}
 @media(max-width:700px){.deck{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.well{grid-column:1/-1;order:-1;justify-self:center;width:min(300px,100%)}}
 </style>
 <main class="band">
-<header><a id="lib" href="index.html" data-library>Игры</a><h1>Блокопад</h1><div id="status"><i></i><span id="stxt">Нажми любую кнопку на контроллере</span></div></header>
+<header><a id="lib" href="index.html" data-library>Игры</a><button id="full">Экран</button><button id="mute">Звук</button><button id="pause">Пауза</button><h1>Блокопад</h1><div id="status"><i></i><span id="stxt">Нажми любую кнопку на контроллере</span></div></header>
 <div id="warn"></div>
 <div class="deck">
   <aside class="side">
@@ -73,7 +71,7 @@ h1{margin:0;font-size:clamp(28px,4vw,38px);line-height:1.05;font-weight:700}
     </div>
   </aside>
   <div class="well"><canvas id="cv"></canvas>
-    <div id="ov"><b id="ovt">Блокопад</b><span id="ovs">Нажми A или Enter, чтобы начать</span></div>
+    <div id="ov"><b id="ovt">Блокопад</b><span id="ovs">Собирай полные линии. Стрелки — движение, ↑ или A — поворот.</span><button id="begin">Играть</button></div>
   </div>
   <aside class="side">
     <div class="box"><h2>Дальше</h2><canvas class="mini" id="nextc" width="160" height="230"></canvas></div>
@@ -85,9 +83,190 @@ h1{margin:0;font-size:clamp(28px,4vw,38px);line-height:1.05;font-weight:700}
     </dl></div>
   </aside>
 </div>
+<div id="touch">
+  <button data-key="ArrowLeft" aria-label="Влево">←</button>
+  <button data-key="ArrowDown" aria-label="Ускорить">↓</button>
+  <button data-key="ArrowRight" aria-label="Вправо">→</button>
+  <button data-key="KeyC">Запас</button>
+  <button data-key="KeyZ" aria-label="Поворот влево">↶</button>
+  <button data-key="KeyX" aria-label="Поворот вправо">↷</button>
+  <button data-key="Space">Сброс</button>
+  <button data-key="KeyR">Заново</button>
+</div>
 <p class="foot">Левый стик тоже сдвигает и ускоряет. Клавиатура: ← → ↓ сдвиг · Пробел уронить · ↑/X поворот ↻ · Z поворот ↺ · C в запас · P пауза · R заново · держи L, чтобы выйти к играм</p>
 </main>
 
+<style>
+body{user-select:none;overscroll-behavior:none}
+button,a{touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid #ffdc65!important;outline-offset:2px;box-shadow:0 0 0 5px #111!important}
+#exitHint{position:fixed;z-index:9999;bottom:12%;left:50%;transform:translateX(-50%);background:#181937;color:white;border:1px solid #ffffff80;border-radius:12px;padding:12px;text-align:center;font:600 15px system-ui;pointer-events:none}
+#exitHint progress{display:block;width:100%;accent-color:#ffc852}
+#exitHint[hidden],#exitHint progress[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<div id="exitHint" role="status" hidden><span></span><progress max="800"></progress></div>
+<script>
+// Embedded navigation for standalone play.
+const arcade=(()=>{
+  const link=document.querySelector('[data-library]'),full=document.getElementById('full');
+  const hint=document.getElementById('exitHint'),meter=hint.querySelector('progress');
+  function remember(){
+    try{localStorage.setItem('library-last',decodeURIComponent(location.pathname.split('/').pop()))}catch{}
+  }
+  link.addEventListener('click',remember);
+  function score(key){
+    try{const n=Number(localStorage.getItem(key));return Number.isSafeInteger(n)&&n>0?n:0}catch{return 0}
+  }
+  const expanded=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  function sync(){
+    const label=expanded()?'Выйти из полного экрана':'На весь экран';
+    full.title=label+' (F)';
+    full.setAttribute('aria-label',label);
+    full.classList.toggle('on',expanded());
+    if(!full.querySelector('svg'))full.textContent=expanded()?'⤢ Выйти':'⛶ Экран';
+  }
+  let timeout;
+  async function toggle(){
+    try{
+      const target=expanded()?document:document.documentElement;
+      const change=expanded()?document.exitFullscreen||document.webkitExitFullscreen:target.requestFullscreen||target.webkitRequestFullscreen;
+      await change.call(target);
+    }catch{
+      hint.hidden=false;meter.hidden=true;
+      hint.firstElementChild.textContent='Браузер не поддерживает или запрещает полноэкранный режим.';
+      clearTimeout(timeout);timeout=setTimeout(()=>hint.hidden=true,3200);
+    }
+  }
+  full.hidden=false;sync();
+  full.addEventListener('click',toggle);
+  for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,()=>{
+    sync();requestAnimationFrame(()=>dispatchEvent(new Event('resize')));
+  });
+  document.addEventListener('click',e=>{if(e.detail)e.target.closest('button')?.blur()});
+  const ready=new Set();
+  let active=true;
+  function pads(){
+    if(!active||document.hidden)return [];
+    try{
+      const list=Array.from(navigator.getGamepads()).filter(p=>p?.connected);
+      for(const i of ready)if(!list.some(p=>p.index===i))ready.delete(i);
+      return list.filter(p=>{
+        if(!ready.has(p.index)&&!p.buttons.some(b=>b.pressed))ready.add(p.index);
+        return ready.has(p.index);
+      });
+    }catch{return []}
+  }
+  function direction(p){
+    if(!p)return [0,0];
+    const b=i=>Number(!!p.buttons[i]?.pressed);
+    let x=b(15)-b(14),y=b(13)-b(12);
+    if(p.mapping!=='standard'){
+      const v=p.axes[9],h=v&&Math.abs(v)<=1.01?Math.round((v+1)*3.5):-1;
+      x=[0,1,1,1,0,-1,-1,-1][h];y=[-1,-1,0,1,1,1,0,-1][h];
+    }
+    const axis=i=>Math.abs(p.axes[i])>.25?p.axes[i]:0;
+    return [x||axis(0),y||axis(1)];
+  }
+  let key=false,select=null,since=null,leaving=false;
+  function cancel(){
+    if(since!==null)hint.hidden=true;
+    since=null;
+  }
+  function suspend(){active=false;ready.clear();key=false;select=null;cancel()}
+  addEventListener('blur',suspend);
+  addEventListener('focus',()=>active=true);
+  addEventListener('pageshow',()=>{active=true;leaving=false;cancel()});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)dispatchEvent(new Event('blur'));else active=true;
+  });
+  addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+    if(e.code==='KeyF'){e.preventDefault();toggle()}
+    if(e.code==='KeyL')key=true;
+  });
+  addEventListener('keyup',e=>{if(e.code==='KeyL'){key=false;if(!select)cancel()}});
+  function poll(t){
+    requestAnimationFrame(poll);
+    if(leaving)return;
+    const list=pads(),held=list.find(p=>p.buttons[p.mapping==='standard'?8:10]?.pressed);
+    if(select&&!held&&!key&&since!==null&&t-since<800&&list.some(p=>p.index===select.index))
+      dispatchEvent(new Event('shortselect'));
+    select=held;
+    if(!key&&!held){cancel();return}
+    if(since===null){
+      since=t;clearTimeout(timeout);meter.hidden=hint.hidden=false;
+      hint.firstElementChild.textContent='Возврат в библиотеку';
+    }
+    meter.value=t-since;
+    if(t-since>=800){leaving=true;link.click()}
+  }
+  requestAnimationFrame(poll);
+  return {pads,direction,score};
+})();
+</script>
+<script>
+const effects=(()=>{
+  const button=document.getElementById('mute'),key=document.title+'-sound';
+  let enabled=true,context;
+  try{enabled=localStorage.getItem(key)!=='off'}catch{}
+  function sync(){
+    button.setAttribute('aria-pressed',enabled);
+    button.textContent=enabled?'Звук':'Без звука';
+  }
+  function unlock(){
+    if(!enabled)return;
+    try{context??=new AudioContext();if(context.state==='suspended')context.resume().catch(()=>{})}catch{}
+  }
+  function beep(frequency){
+    if(!enabled||!context)return;
+    try{
+      const o=context.createOscillator(),gain=context.createGain(),t=context.currentTime;
+      o.frequency.value=frequency;gain.gain.value=.05;gain.gain.exponentialRampToValueAtTime(.001,t+.11);
+      o.connect(gain).connect(context.destination);o.start();o.stop(t+.12);
+    }catch{}
+  }
+  sync();
+  button.onclick=()=>{enabled=!enabled;sync();unlock();beep(540);try{localStorage.setItem(key,enabled?'on':'off')}catch{}};
+  addEventListener('keydown',e=>{
+    if(e.code==='KeyM'&&!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey)button.click();
+    else unlock();
+  });
+  addEventListener('pointerdown',unlock);
+  return {beep,get enabled(){return enabled}};
+})();
+</script>
+<style>
+.band{padding:8px max(8px,env(safe-area-inset-left),env(safe-area-inset-right))}
+button,#lib{border:1px solid var(--edge);background:#34274d;color:white;border-radius:10px;cursor:pointer;font:600 14px system-ui;padding:9px}
+#begin{background:var(--acc);color:#110b21}
+#touch{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:380px;margin:9px auto}
+#touch button{touch-action:none;padding:8px 2px}
+header{gap:4px;margin-bottom:8px}
+.well{width:min(330px,calc((100dvh - 180px)/2))}
+#ov{overflow:auto;justify-content:safe center}
+@media(max-width:760px),(max-height:660px){
+  header h1,#status,.side:first-child .box:last-child,.foot{display:none}
+  header{justify-content:center}
+  .deck{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:5px}
+  .well{grid-column:auto;order:0;width:min(56vw,calc((100dvh - 166px)/2))}
+  .box{padding:4px}.box h2{font-size:10px}.mini{max-width:100%;height:auto}
+  .stats div{display:block}.stats dt{font-size:10px}.stats dd,#score{font-size:13px}
+  #ov{padding:4px;font-size:13px}#ov b{font-size:18px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .band{display:grid;grid-template-columns:1fr 32%;gap:6px}
+  header{grid-column:1/-1;margin:0}
+  .well{width:calc((100dvh - 66px)/2)}
+  #touch{grid-template-columns:1fr 1fr;width:100%;align-self:center}
+  .side{gap:2px}.side:last-child .mini{max-height:22vh;object-fit:contain}
+  .stats{gap:2px}.stats div{display:flex}
+}
+@media(max-height:520px){#ov span{font-size:11px}#ov b{font-size:14px}#begin{font-size:12px;padding:5px}}
+@media(max-width:365px){header button,#lib{font-size:12px;padding:8px 6px}}
+@media(min-height:521px) and (max-height:820px){.side:last-child .mini{max-height:26vh;object-fit:contain}}
+
+</style>
 <script>
 {
 const COLS=10,ROWS=22,HID=2,DAS=150,ARR=40,SOFT=35,LOCK=500;
@@ -102,7 +281,7 @@ const $=s=>document.getElementById(s);
 const cv=$('cv'),ctx=cv.getContext('2d'),hc=$('holdc').getContext('2d'),nc=$('nextc').getContext('2d');
 let board,cur,queue,held,canHold,score,lines,level,state='title',clearing=null;
 let dropT=0,lockT=0,resets=0,lowY=0,curDir=0,lastDir=0,dasT=0,arrT=0,sdT=0;
-let best=0;try{best=+localStorage.getItem('blockfall-best')||0}catch(e){}
+let best=0;try{best=arcade.score('blockfall-best')}catch(e){}
 $('best').textContent=best;
 
 function fits(k,r,x,y){const m=ROT[k][r];for(let j=0;j<m.length;j++)for(let i=0;i<m.length;i++)if(m[j][i]){const nx=x+i,ny=y+j;if(nx<0||nx>=COLS||ny>=ROWS)return false;if(ny>=0&&board[ny][nx])return false}return true}
@@ -113,8 +292,13 @@ function spawn(k){
   cur={k,r:0,x,y};dropT=0;lockT=0;resets=0;lowY=y;
   if(!fits(k,0,x,y))gameOver();
 }
-function newGame(){board=Array.from({length:ROWS},()=>Array(COLS).fill(0));queue=[];refill();held=null;canHold=true;score=0;lines=0;level=1;clearing=null;updStats();state='play';ov(null);spawn()}
-function updStats(){$('score').textContent=score;$('lines').textContent=lines;$('level').textContent=level}
+function newGame(){
+  for(const k in K)K[k]=T[k]=false;
+  curDir=lastDir=dasT=arrT=sdT=0;
+  effects.beep(460);board=Array.from({length:ROWS},()=>Array(COLS).fill(0));queue=[];refill();held=null;canHold=true;score=0;lines=0;level=1;clearing=null;updStats();state='play';ov(null);spawn()}
+function updStats(){
+  if(score>best){best=score;try{localStorage.setItem('blockfall-best',best)}catch{}$('best').textContent=best}
+  $('score').textContent=score;$('lines').textContent=lines;$('level').textContent=level}
 function grav(){return Math.max(16,Math.pow(0.8-(level-1)*0.007,level-1)*1000)}
 const grounded=()=>!fits(cur.k,cur.r,cur.x,cur.y+1);
 function afterMove(){if(cur.y>lowY){lowY=cur.y;resets=0}if(grounded()&&resets<15){lockT=0;resets++}}
@@ -126,6 +310,7 @@ function rotate(d){
 function hardDrop(){let n=0;while(fits(cur.k,cur.r,cur.x,cur.y+1)){cur.y++;n++}score+=2*n;lock()}
 function doHold(){if(!canHold)return;canHold=false;const k=cur.k;if(held){const h=held;held=k;spawn(h)}else{held=k;spawn()}}
 function lock(){
+  effects.beep(190);
   const m=ROT[cur.k][cur.r];let above=true;
   for(let j=0;j<m.length;j++)for(let i=0;i<m.length;i++)if(m[j][i]){const y=cur.y+j;if(y>=0)board[y][cur.x+i]=cur.k;if(y>=HID)above=false}
   canHold=true;
@@ -134,27 +319,27 @@ function lock(){
   if(full.length){
     clearing={rows:full,t:0};cur=null;
     score+=[0,100,300,500,800][full.length]*level;lines+=full.length;level=Math.floor(lines/10)+1;
-    rumble(full.length);
+    rumble(full.length);effects.beep(540+full.length*80);
   }else spawn();
   updStats();
 }
 function finishClear(){board=board.filter((_,i)=>!clearing.rows.includes(i));while(board.length<ROWS)board.unshift(Array(COLS).fill(0));clearing=null;spawn()}
 function gameOver(){
   state='over';cur=null;
-  if(score>best){best=score;try{localStorage.setItem('blockfall-best',best)}catch(e){}$('best').textContent=best}
+  updStats();effects.beep(110);
   ov('Игра окончена','Очки: '+score+' · нажми A или Enter, чтобы сыграть ещё');rumble(4);
 }
-function ov(t,s){if(t===null){$('ov').hidden=true;return}$('ov').hidden=false;$('ovt').textContent=t;$('ovs').textContent=s}
+function ov(t,s){$('begin').textContent=t==='Пауза'?'Продолжить':'Ещё раз';if(t===null){$('ov').hidden=true;return}$('ov').hidden=false;$('ovt').textContent=t;$('ovs').textContent=s}
 
 /* ---------- input ---------- */
 const K={},T={};const kk=c=>!!(K[c]||T[c]);
 const GAME=['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Space','KeyZ','KeyX','KeyC','KeyP','KeyR','Enter','Escape','ShiftLeft','ShiftRight'];
-addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('a')&&(e.code==='Enter'))return;if(GAME.includes(e.code)){e.preventDefault();K[e.code]=true;if(!e.repeat)T[e.code]=true}});
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('a,button')&&['Space','Enter'].includes(e.code))return;if(GAME.includes(e.code)){e.preventDefault();K[e.code]=true;if(!e.repeat)T[e.code]=true}});
 addEventListener('keyup',e=>{K[e.code]=false});
 addEventListener('blur',()=>{for(const k in K)K[k]=T[k]=false;if(state==='play'){state='paused';ov('Пауза','Нажми Menu или P, чтобы продолжить')}});
 let pad=null,padId=null,prev={},blocked=false;
 function readPad(){
-  let ps=[];try{ps=navigator.getGamepads?navigator.getGamepads():[]}catch(e){if(!blocked){blocked=true;const w=$('warn');w.textContent='Во встроенном окне доступ к контроллеру закрыт: открой страницу в отдельной вкладке браузера.';w.style.display='block'}}
+  const ps=arcade.pads();
   pad=null;for(const p of ps||[])if(p&&p.connected){pad=p;break}
   const id=pad?pad.id:null;
   if(id!==padId){padId=id;$('status').classList.toggle('ok',!!pad);$('stxt').textContent=pad?pad.id:'Нажми любую кнопку на контроллере'}
@@ -162,20 +347,34 @@ function readPad(){
 function rumble(n){try{const v=pad&&pad.vibrationActuator;if(v&&v.playEffect)v.playEffect('dual-rumble',{duration:90+n*40,strongMagnitude:Math.min(1,.15*n),weakMagnitude:.4}).catch(()=>{})}catch(e){}}
 function input(){
   readPad();
-  const B=i=>!!(pad&&pad.buttons[i]&&pad.buttons[i].pressed),ax=i=>pad&&pad.axes[i]||0;
-  return{
-    left:B(14)||ax(0)<-.5||kk('ArrowLeft'), right:B(15)||ax(0)>.5||kk('ArrowRight'),
-    down:B(13)||ax(1)>.5||kk('ArrowDown'), hard:B(12)||kk('Space'),
-    rotR:B(0)||kk('ArrowUp')||kk('KeyX'), rotL:B(1)||kk('KeyZ'),
-    hold:B(2)||B(3)||B(4)||B(5)||kk('KeyC')||kk('ShiftLeft')||kk('ShiftRight'),
-    pause:B(9)||kk('KeyP')||kk('Escape'), start:B(0)||B(9)||kk('Enter')||kk('Space'), restart:B(8)||kk('KeyR')
+  const B=i=>!!pad?.buttons[i]?.pressed,[x,y]=arcade.direction(pad);
+  const standard=pad?.mapping==='standard',start=B(standard?9:11);
+  return {
+    left:x<-.5||kk('ArrowLeft'),right:x>.5||kk('ArrowRight'),
+    down:y>.5||kk('ArrowDown'),hard:y<-.5||kk('Space'),
+    rotR:B(0)||kk('ArrowUp')||kk('KeyX'),rotL:B(1)||kk('KeyZ'),
+    hold:(standard?[2,3,4,5]:[3,4,6,7]).some(B)||kk('KeyC')||kk('ShiftLeft')||kk('ShiftRight'),
+    pause:start||kk('KeyP')||kk('Escape'),start:B(0)||start||kk('Enter')||kk('Space'),restart:kk('KeyR')
   };
+}
+$('pause').onclick=()=>T.KeyP=true;
+$('begin').onclick=()=>T.Enter=true;
+addEventListener('shortselect',()=>T.KeyR=true);
+for(const button of document.querySelectorAll('[data-key]')){
+  const code=button.dataset.key;
+  button.onpointerdown=e=>{
+    e.preventDefault();button.setPointerCapture(e.pointerId);
+    K[code]=T[code]=true;
+  };
+  button.onlostpointercapture=button.onpointercancel=button.onpointerup=()=>K[code]=false;
+  button.onclick=e=>{if(!e.detail)T[code]=true};
 }
 
 /* ---------- loop ---------- */
 let last=performance.now();
 function frame(t){
-  const dt=Math.min(50,t-last);last=t;
+  const seconds=Math.min(.05,(t-last)/1000);last=t;
+  const dt=seconds*1000; // Movement delays are specified in milliseconds.
   const h=input(),p=a=>h[a]&&!prev[a];
   if(state==='title'||state==='over'){if(p('start'))newGame()}
   else if(state==='paused'){if(p('pause')||p('start'))state='play',ov(null);else if(p('restart'))newGame()}
@@ -216,7 +415,7 @@ function draw(){
   for(let i=1;i<COLS;i++){ctx.moveTo(i*S+.5,0);ctx.lineTo(i*S+.5,H)}for(let j=1;j<ROWS-HID;j++){ctx.moveTo(0,j*S+.5);ctx.lineTo(W,j*S+.5)}ctx.stroke();
   if(!board)return;
   for(let y=HID;y<ROWS;y++)for(let x=0;x<COLS;x++)if(board[y][x])blk(ctx,x*S,(y-HID)*S,S,COL[board[y][x]]);
-  if(clearing){ctx.fillStyle='#ffffff';ctx.globalAlpha=1-clearing.t/180;for(const r of clearing.rows)ctx.fillRect(0,(r-HID)*S,W,S);ctx.globalAlpha=1}
+  if(clearing){ctx.fillStyle='#ffffff';ctx.globalAlpha=matchMedia('(prefers-reduced-motion:reduce)').matches?.25:1-clearing.t/180;for(const r of clearing.rows)ctx.fillRect(0,(r-HID)*S,W,S);ctx.globalAlpha=1}
   if(cur&&state!=='over'){
     const m=ROT[cur.k][cur.r];let gy=cur.y;while(fits(cur.k,cur.r,cur.x,gy+1))gy++;
     for(let j=0;j<m.length;j++)for(let i=0;i<m.length;i++)if(m[j][i]){
@@ -239,6 +438,6 @@ function mini(c,ks,a){
 requestAnimationFrame(frame);
 }
 </script>
-<script src="library.js"></script>
+
 </body>
 </html>

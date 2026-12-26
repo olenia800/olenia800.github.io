@@ -4,86 +4,172 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Библиотека игр</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-/* A shelf of game boxes on a red wall. Planks run the full width however many boxes there are. */
-:root{color-scheme:dark;--wall:#b23a2c;--wallD:#a03226;--ink:#fff1d0;--wood:#8f5229;--woodL:#c98445;--woodD:#4a2716;--egg:#ffe27a}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;overflow-x:clip;color:var(--ink);font:18px/1.4 "Pixelify Sans",ui-monospace,monospace;font-variant-ligatures:none;
-  background:var(--wall) repeating-linear-gradient(90deg,var(--wallD) 0 32px,transparent 32px 64px)}
-h1,h2{font-family:"Press Start 2P",ui-monospace,monospace;font-weight:400;margin:0}
-header{padding:clamp(24px,5vh,56px) 20px 0;text-align:center}
-h1{font-size:clamp(24px,5vw,40px);line-height:1.2;text-shadow:0 4px 0 #5e1a14}
-#shelf{list-style:none;margin:0;padding:clamp(28px,5vh,52px) 20px 28px;flex:1;display:flex;flex-wrap:wrap;gap:44px clamp(28px,6vw,80px);justify-content:center;align-content:center;overflow-x:clip}
-li{width:min(100%,270px);position:relative}
-a{display:block;color:inherit;text-decoration:none;outline:0}
-.box{position:relative;z-index:1;display:flex;width:250px;max-width:100%;margin:0 auto;aspect-ratio:25/32;border:4px solid #1d1210;background:#1d1210;transform-origin:50% 100%;transition:transform .12s steps(3)}
-.spine{width:16px;flex:none;background:var(--c);box-shadow:inset 4px 0 #fff4,inset -4px 0 #0004}
-.art{flex:1;display:grid;place-items:center;overflow:hidden;background:var(--c);text-align:center}
-.art img{display:block;width:100%;height:100%;object-fit:cover}
-.art span{padding:12px;font:18px/1.6 "Press Start 2P",monospace;overflow-wrap:anywhere}
-.plank{position:relative;height:22px}
-.plank::before{content:"";position:absolute;inset:0 -100vw;background:linear-gradient(var(--woodL) 0 5px,var(--wood) 5px 17px,var(--woodD) 17px);box-shadow:0 10px 0 #0003}
-.tag{position:relative;padding-top:26px;text-align:center}
-h2{font-size:18px;line-height:1.4}
-p{margin:6px 0 0}
-.best{color:var(--egg)}
-a:hover .box,a.on .box{transform:translateY(-12px);border-color:var(--ink)}
-a.on h2{color:var(--egg)}
-a:focus-visible h2{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:8px}
-a:active .box{transform:none}
-footer{padding:14px 20px;background:#5e1a14;text-align:center;font-size:17px}
-@media(max-width:600px){li{width:calc(50% - 8px)}#shelf{gap:32px 16px;padding-inline:16px;align-content:flex-start}h2{font-size:13px}.tag{font-size:16px}.spine{width:10px}.art span{font-size:12px}}
-@media(prefers-reduced-motion:reduce){.box{transition:none}}
+*{box-sizing:border-box}
+body{margin:0;background:#111119;color:#fafaff;font:15px system-ui,sans-serif;overflow:hidden;--lime:#d2ff54}
+main{position:fixed;inset:0;overflow:clip;touch-action:none;user-select:none;cursor:grab;
+ background:radial-gradient(#343441 1px,transparent 1.3px) 0 0/24px 24px}
+main.drag{cursor:grabbing}
+.tile{position:absolute;width:var(--width);color:inherit;text-decoration:none;text-align:center;
+ opacity:.74;transition:opacity .15s;cursor:inherit}
+.art{aspect-ratio:1;grid-template-rows:100%;background:var(--color);display:grid;place-items:center;border-radius:14px;
+ overflow:hidden;box-shadow:0 10px 24px #0007;transition:transform .16s}
+img{object-fit:cover;object-position:50% 20%;width:100%;height:100%;display:block;pointer-events:none}
+.tile b{display:block;margin-top:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.on,.tile:hover{opacity:1}
+.tile.on{color:var(--lime)}
+.on .art{outline:3px solid var(--lime);outline-offset:4px;box-shadow:0 0 32px #caff4a25}
+@media(hover:hover){main:not(.drag) .tile:hover{cursor:pointer} .tile:hover .art{transform:translateY(-4px)}}
+header,footer{position:fixed;left:0;right:0;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+header{top:0;padding:24px 4vw 56px;background:linear-gradient(#101018 25%,transparent)}
+h1{font-size:clamp(18px,2vw,26px);letter-spacing:-.04em;margin:0;display:flex;align-items:center;gap:12px}
+svg{width:42px;fill:var(--lime)}
+aside{font-size:14px;color:#dddde8}
+footer{bottom:0;padding:50px 16px 22px;justify-content:center;background:linear-gradient(transparent,#101018)}
+section{pointer-events:auto;background:#20202bf5;border:1px solid #444453;border-radius:20px;box-shadow:0 10px 40px #0009;
+ display:flex;align-items:center;gap:18px;padding:16px 20px;width:min(610px,100%)}
+strong{font-size:18px}
+small{display:block;color:var(--lime);margin:3px 0}
+p{margin:0;color:#c5c5d4;font-size:13px}
+#play{margin-left:auto;background:var(--lime);color:#17171d;text-decoration:none;padding:13px 22px;border-radius:12px;font-weight:800;white-space:nowrap}
+@media(max-width:680px),(max-height:620px){
+ aside,p{display:none}header{padding:12px 16px 30px}footer{padding:20px 10px 10px}
+ section{padding:10px 14px;gap:6px}#play{padding:10px 14px}strong{font-size:16px}.tile{font-size:13px}}
+@media(max-height:440px){header{display:none}footer{padding:4px}section{padding:4px 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header><h1>Библиотека игр</h1></header>
-<ul id="shelf"></ul>
-<footer>Выбирай стрелками или крестовиной, запускай клавишей Enter или кнопкой A. Или просто нажми на коробку.</footer>
+<main id="field" aria-label="Игры"></main>
+<header>
+<h1><svg viewBox="0 0 42 30" aria-hidden="true"><path fill-rule="evenodd" d="M7 2h28v4h4v8h2v14h-8v-4h-4v-4H13v4H9v4H1V14h2V6h4zM10 7v4H6v3h4v4h3v-4h4v-3h-4V7zm16 6v4h4v-4zm5-5v4h4V8z"/></svg>Библиотека игр</h1>
+<aside>Перетаскивай поле или выбирай стрелками　 ·　 Enter / A — играть</aside>
+</header>
+<footer><section>
+<div aria-live="polite"><strong id="title"></strong><small id="score"></small><p id="description"></p></div>
+<a id="play">▶　Играть</a>
+</section></footer>
 <script src="games.js"></script>
 <script>
 {
-const shelf=document.getElementById('shelf'),store=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
-// the chosen box is tracked here, not by browser focus: with only a controller the page may not have focus
-let sel=0;
-const mark=i=>{sel=i;links.forEach((a,j)=>a.classList.toggle('on',j===i))},choose=i=>{if(!links[i])return;mark(i);links[i].focus({preventScroll:true});links[i].scrollIntoView({block:'nearest'})};
-const links=GAMES.map(g=>{
-  const li=el('li'),a=el('a'),box=el('div','box'),art=el('div','art'),tag=el('div','tag');
-  a.href=g.file;a.dataset.file=g.file;a.style.setProperty('--c',g.color||'#2b6f8a');
-  const plain=()=>art.replaceChildren(el('span','',g.title));
-  if(g.cover){const i=el('img');i.alt='';i.onerror=plain;i.src=g.cover;art.append(i)}else plain();
-  box.append(el('div','spine'),art);
-  tag.append(el('h2','',g.title));if(g.blurb)tag.append(el('p','',g.blurb));
-  if(g.best)tag.append(el('p','best'));
-  a.append(box,el('div','plank'),tag);li.append(a);shelf.append(li);
-  a.addEventListener('click',()=>{try{localStorage.setItem('library-last',g.file)}catch(e){}});
-  a.addEventListener('focus',()=>mark(links.indexOf(a)));
-  return a;
-});
-if(!links.length)shelf.append(el('li','','Игр пока нет. Добавь игру в games.js.'));
-
-// runs on first load and when the browser's Back button restores the page
-addEventListener('pageshow',()=>{
-  GAMES.forEach((g,i)=>{if(g.best){const n=+store(g.best)||0;links[i].querySelector('.best').textContent=n?(g.bestLabel||'Рекорд')+': '+n:'Ещё не играли'}});
-  choose(Math.max(0,links.findIndex(a=>a.dataset.file===store('library-last'))));
-  prev=null;
-});
-
-function step(x,y){
-  const at=sel;if(!links.length)return;
-  if(x){choose((at+x+links.length)%links.length);return}
-  const r=links[at].getBoundingClientRect(),to=links.map(a=>({a,r:a.getBoundingClientRect()})).filter(o=>(o.r.top-r.top)*y>20)
-    .sort((m,n)=>Math.abs(m.r.top-r.top)-Math.abs(n.r.top-r.top)||Math.abs(m.r.left-r.left)-Math.abs(n.r.left-r.left))[0];
-  if(to)choose(links.indexOf(to.a));
+const field=document.querySelector('#field'), play=document.querySelector('#play');
+const store=k=>{try{return localStorage.getItem(k)}catch{return null}};
+if(!GAMES.length){
+  document.querySelector('#title').textContent='Игр пока нет';
+  play.hidden=true;
+}else{
+const tiles=new Map();
+let x=0,y=0,dx,dy,selected,drag;
+// Camera coordinates are measured in grid cells. Offset each row by two games.
+function tile(col,row){
+  const n=GAMES.length;
+  const game=GAMES[((col+2*row)%n+n)%n];
+  const link=document.createElement('a');
+  link.className='tile';
+  link.href=game.file;
+  link.tabIndex=-1;
+  link.draggable=false;
+  link.game=game;
+  const art=document.createElement('div'), label=document.createElement('b');
+  art.className='art';
+  art.style.setProperty('--color',game.color||'#335');
+  art.textContent=label.textContent=game.title;
+  if(game.cover){
+    const img=new Image();
+    img.alt='';
+    img.onerror=()=>art.textContent=game.title;
+    img.src=game.cover;
+    art.replaceChildren(img);
+  }
+  link.append(art,label);
+  field.append(link);
+  return link;
 }
+function select(game){
+  selected=game;
+  play.href=game.file;
+  document.querySelector('#title').textContent=game.title;
+  document.querySelector('#description').textContent=game.blurb||'';
+  const best=+store(game.best);
+  document.querySelector('#score').textContent=!game.best?'':best?(game.bestLabel||'Рекорд')+': '+best:'Ещё не играли';
+}
+function render(){
+  const cx=Math.round(x),cy=Math.round(y);
+  const rx=Math.ceil(innerWidth/(2*dx)),ry=Math.ceil(innerHeight/(2*dy));
+  const visible=new Set();
+  for(let j=-ry;j<=ry;j++)for(let i=-rx;i<=rx;i++){
+    const col=cx+i,row=cy+j,key=col+','+row;
+    visible.add(key);
+    const a=tiles.get(key)||tile(col,row);
+    tiles.set(key,a);
+    const active=!i&&!j;
+    a.classList.toggle('on',active);
+    a.setAttribute('aria-hidden',String(!active));
+    a.style.transform='translate('+Math.round(innerWidth/2+(col-x)*dx)+'px,'+
+      Math.round(innerHeight/2+(row-y)*dy-18)+'px) translate(-50%,-50%)';
+    if(active && selected!==a.game)select(a.game);
+  }
+  for(const [key,a] of tiles)if(!visible.has(key)){a.remove();tiles.delete(key)}
+  field.style.backgroundPosition=(-x*dx%24)+'px '+(-y*dy%24)+'px';
+}
+function resize(){
+  const width=Math.round(Math.max(90,Math.min(230,Math.max(154,innerWidth*.16),innerHeight*.31)));
+  field.style.setProperty('--width',width+'px');
+  dx=width+Math.round(width*.24);
+  dy=width+72;
+  render();
+}
+addEventListener('resize',resize);
+addEventListener('pageshow',()=>{
+  x=Math.max(0,GAMES.findIndex(g=>g.file===store('library-last')));
+  y=0;
+  selected=prev=null;
+  resize();
+});
+function step(horizontal,vertical){
+  x=Math.round(x)+horizontal;
+  y=Math.round(y)+vertical;
+  render();
+}
+field.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  drag={id:e.pointerId,left:e.clientX,top:e.clientY,x,y};
+};
+field.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const mx=e.clientX-drag.left,my=e.clientY-drag.top;
+  if(!drag.moved && Math.hypot(mx,my)<6)return;
+  drag.moved=true;
+  field.setPointerCapture(e.pointerId);
+  field.classList.add('drag');
+  x=drag.x-mx/dx;
+  y=drag.y-my/dy;
+  render();
+};
+function release(e){
+  if(e.pointerId!==drag?.id)return;
+  field.classList.remove('drag');
+  drag=null;
+}
+addEventListener('pointerup',release);
+addEventListener('pointercancel',release);
+field.onwheel=e=>{
+  if(e.ctrlKey)return;
+  e.preventDefault();
+  const scale=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;
+  x+=(e.deltaX+(e.shiftKey?e.deltaY:0))*scale/dx;
+  if(!e.shiftKey)y+=e.deltaY*scale/dy;
+  render();
+};
+document.addEventListener('click',e=>{
+  const link=e.target.closest('a');
+  if(link)try{localStorage.setItem('library-last',(link.game||selected).file)}catch{}
+});
 const KEYS={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   if(KEYS[e.code]){e.preventDefault();step(...KEYS[e.code])}
-  else if((e.code==='Space'||e.code==='Enter')&&links[sel]){e.preventDefault();links[sel].click()}
+  else if((e.code==='Space'||e.code==='Enter')){e.preventDefault();play.click()}
 });
 
 let prev=null; // null: ignore whatever is still held from the game we came from
@@ -103,11 +189,12 @@ function pad(){
   const{x,y}=now;
   if(prev){
     if(x&&x!==prev.x)step(x,0);else if(y&&y!==prev.y)step(0,y);
-    if(now.a&&!prev.a)links[sel]?.click();
+    if(now.a&&!prev.a)play.click();
   }
   prev=now;
 }
 requestAnimationFrame(pad);
+}
 }
 </script>
 </body>

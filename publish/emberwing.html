@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Крылья огня</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
 /* Arenas seen from above: a lava island behind the menus, then one level per boss: village outhouse, lava, meadow, desert, factory, seaside steppe, gym, toilet, boxing gym. The arena fills the screen; everything else floats on it. */
 :root{color-scheme:dark;--stone:#23263f;--edge:#12142a;--lite:#4b5280;--ink:#fff3d6;--mute:#c3c6e6;--fire:#ffb13b;--green:#8fe05a}
@@ -79,6 +77,123 @@ h2{font-size:clamp(18px,3.4vmin,28px);line-height:1.4}
 <section id="menu" class="ov title"><h1 id="mt">Крылья огня</h1><p id="ms"></p><button id="go" class="go">Играть</button></section>
 <section id="hero" class="ov" hidden><h2>Выбери дракона</h2><div id="heroes"></div><div><div id="hn" aria-live="polite"></div><p id="hd"></p></div><button id="fight" class="go">В бой</button></section>
 <section id="pick" class="ov" hidden><h2>Выбери улучшение</h2><div id="cards"></div><p>Крестовина или стик: выбор. A: взять. Можно и мышью, и стрелками с Enter.</p></section>
+<style>
+body{user-select:none;overscroll-behavior:none}
+button,a{touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid #ffdc65!important;outline-offset:2px;box-shadow:0 0 0 5px #111!important}
+#exitHint{position:fixed;z-index:9999;bottom:12%;left:50%;transform:translateX(-50%);background:#181937;color:white;border:1px solid #ffffff80;border-radius:12px;padding:12px;text-align:center;font:600 15px system-ui;pointer-events:none}
+#exitHint progress{display:block;width:100%;accent-color:#ffc852}
+#exitHint[hidden],#exitHint progress[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<div id="exitHint" role="status" hidden><span></span><progress max="800"></progress></div>
+<script>
+// Embedded navigation for standalone play.
+const arcade=(()=>{
+  const link=document.querySelector('[data-library]'),full=document.getElementById('full');
+  const hint=document.getElementById('exitHint'),meter=hint.querySelector('progress');
+  function remember(){
+    try{localStorage.setItem('library-last',decodeURIComponent(location.pathname.split('/').pop()))}catch{}
+  }
+  link.addEventListener('click',remember);
+  function score(key){
+    try{const n=Number(localStorage.getItem(key));return Number.isSafeInteger(n)&&n>0?n:0}catch{return 0}
+  }
+  const expanded=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  function sync(){
+    const label=expanded()?'Выйти из полного экрана':'На весь экран';
+    full.title=label+' (F)';
+    full.setAttribute('aria-label',label);
+    full.classList.toggle('on',expanded());
+    if(!full.querySelector('svg'))full.textContent=expanded()?'⤢ Выйти':'⛶ Экран';
+  }
+  let timeout;
+  async function toggle(){
+    try{
+      const target=expanded()?document:document.documentElement;
+      const change=expanded()?document.exitFullscreen||document.webkitExitFullscreen:target.requestFullscreen||target.webkitRequestFullscreen;
+      await change.call(target);
+    }catch{
+      hint.hidden=false;meter.hidden=true;
+      hint.firstElementChild.textContent='Браузер не поддерживает или запрещает полноэкранный режим.';
+      clearTimeout(timeout);timeout=setTimeout(()=>hint.hidden=true,3200);
+    }
+  }
+  full.hidden=false;sync();
+  full.addEventListener('click',toggle);
+  for(const name of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(name,()=>{
+    sync();requestAnimationFrame(()=>dispatchEvent(new Event('resize')));
+  });
+  document.addEventListener('click',e=>{if(e.detail)e.target.closest('button')?.blur()});
+  const ready=new Set();
+  let active=true;
+  function pads(){
+    if(!active||document.hidden)return [];
+    try{
+      const list=Array.from(navigator.getGamepads()).filter(p=>p?.connected);
+      for(const i of ready)if(!list.some(p=>p.index===i))ready.delete(i);
+      return list.filter(p=>{
+        if(!ready.has(p.index)&&!p.buttons.some(b=>b.pressed))ready.add(p.index);
+        return ready.has(p.index);
+      });
+    }catch{return []}
+  }
+  function direction(p){
+    if(!p)return [0,0];
+    const b=i=>Number(!!p.buttons[i]?.pressed);
+    let x=b(15)-b(14),y=b(13)-b(12);
+    if(p.mapping!=='standard'){
+      const v=p.axes[9],h=v&&Math.abs(v)<=1.01?Math.round((v+1)*3.5):-1;
+      x=[0,1,1,1,0,-1,-1,-1][h];y=[-1,-1,0,1,1,1,0,-1][h];
+    }
+    const axis=i=>Math.abs(p.axes[i])>.25?p.axes[i]:0;
+    return [x||axis(0),y||axis(1)];
+  }
+  let key=false,select=null,since=null,leaving=false;
+  function cancel(){
+    if(since!==null)hint.hidden=true;
+    since=null;
+  }
+  function suspend(){active=false;ready.clear();key=false;select=null;cancel()}
+  addEventListener('blur',suspend);
+  addEventListener('focus',()=>active=true);
+  addEventListener('pageshow',()=>{active=true;leaving=false;cancel()});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)dispatchEvent(new Event('blur'));else active=true;
+  });
+  addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+    if(e.code==='KeyF'){e.preventDefault();toggle()}
+    if(e.code==='KeyL')key=true;
+  });
+  addEventListener('keyup',e=>{if(e.code==='KeyL'){key=false;if(!select)cancel()}});
+  function poll(t){
+    requestAnimationFrame(poll);
+    if(leaving)return;
+    const list=pads(),held=list.find(p=>p.buttons[p.mapping==='standard'?8:10]?.pressed);
+    if(select&&!held&&!key&&since!==null&&t-since<800&&list.some(p=>p.index===select.index))
+      dispatchEvent(new Event('shortselect'));
+    select=held;
+    if(!key&&!held){cancel();return}
+    if(since===null){
+      since=t;clearTimeout(timeout);meter.hidden=hint.hidden=false;
+      hint.firstElementChild.textContent='Возврат в библиотеку';
+    }
+    meter.value=t-since;
+    if(t-since>=800){leaving=true;link.click()}
+  }
+  requestAnimationFrame(poll);
+  return {pads,direction,score};
+})();
+</script>
+<style>
+#hud{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+.ov{justify-content:safe center}
+@media(max-height:500px){#menu.title{padding-top:96px}#menu p{font-size:13px;line-height:1.35}#menu h1{font-size:24px}}
+@media(max-width:400px){nav button,nav a{padding:0 6px;min-width:36px}}
+body{touch-action:auto}.ov,#ov{touch-action:pan-y}#cv{touch-action:none}
+
+</style>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('cv'),c=cv.getContext('2d'),AW=560,AH=400,TAU=Math.PI*2;
@@ -393,7 +508,7 @@ const HEROES=[
 {k:'sand',n:'Вихрь',v:'orange',d:'Меткий стрелок: каждый пятый плевок вдвое сильнее.',hp:4,sp:1,dmg:1,dash:1,pts:1,keen:true}];
 let who=0;try{who=Math.max(0,HEROES.findIndex(h=>h.k===localStorage.getItem('emberwing-hero')))}catch(e){}
 let VW=400,VH=250,S=3,cam={x:AW/2,y:AH/2},state='title',was='play',clock=0,me,foes=[],fire=[],pools=[],shots=[],drops=[],bits=[],queue=[],lv={},wave=0,score=0,best=0,chain=0,shake=0,spawnT=0,doneT=0,overT=0,lone=0,toastT=0,boss=null,hurtT=0,bossDue=false,bolts=[],quakes=[];
-try{best=+localStorage.getItem('emberwing-best')||0}catch(e){}
+try{best=arcade.score('emberwing-best')}catch(e){}
 const L=i=>lv[i]||0,mult=()=>1+Math.min(9,Math.floor(chain/8));
 const hero=()=>(V=VENOM[HEROES[who].v],{x:AW/2,y:AH/2,vx:0,vy:0,a:-Math.PI/2,ta:-Math.PI/2,T:HEROES[who],hp:HEROES[who].hp,max:HEROES[who].hp,cool:0,dash:0,dcd:0,inv:0,dx:0,dy:-1,firing:false});
 me=hero();
@@ -407,7 +522,10 @@ function hud(){
 }
 function toast(t,s=1.5){$('toast').textContent=t;toastT=s}
 function menu(t,s,b,title){$('menu').hidden=t==null;if(t==null)return;$('menu').classList.toggle('title',!!title);$('mt').textContent=t;$('ms').textContent=s;$('go').textContent=b}
-function newGame(){me=hero();bolts=[];quakes=[];foes=[];fire=[];pools=[];shots=[];drops=[];bits=[];lv={};wave=0;score=0;chain=0;boss=null;menu(null);$('pick').hidden=$('hero').hidden=true;nextWave()}
+function newGame(){
+  for(const key in K)K[key]=false;
+  sticks={};mouse.down=dashKey=false;shake=hurtT=toastT=count=0;
+  me=hero();bolts=[];quakes=[];foes=[];fire=[];pools=[];shots=[];drops=[];bits=[];lv={};wave=0;score=0;chain=0;boss=null;menu(null);$('pick').hidden=$('hero').hidden=true;nextWave()}
 // the quiet scene behind the title and the dragon choice
 const idle=()=>state==='title'||state==='hero';
 function attract(){bolts=[];quakes=[];wave=0;lv={};boss=null;queue=[];fire=[];pools=[];shots=[];drops=[];bits=[];me=hero();foes=['whelp','spit','whelp','dart','whelp','spit','whelp','dart'].map(k=>foe(k,0,0))}
@@ -441,12 +559,6 @@ function showMute(){$('mute').classList.toggle('off',!sound);$('mute').setAttrib
 function mute(){sound=!sound;showMute();try{localStorage.setItem('emberwing-sound',sound?'on':'off')}catch(e){}wake()}
 
 /* ---------- full screen: standard names first, then the webkit ones; the button stays hidden where neither exists ---------- */
-const root=document.documentElement,isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
-function full(){try{const p=isFull()?(document.exitFullscreen||document.webkitExitFullscreen).call(document):(root.requestFullscreen||root.webkitRequestFullscreen).call(root,{navigationUI:'hide'});p?.catch?.(()=>{})}catch(e){}}
-function showFull(){const on=isFull(),t=on?'Выйти из полного экрана':'На весь экран';$('full').classList.toggle('on',on);$('full').setAttribute('aria-label',t);$('full').title=t+' (F)'}
-$('full').hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
-for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,showFull);
-
 /* ---------- input ---------- */
 const K={},mouse={x:0,y:0,down:false,used:false};let dashKey=false,sticks={},padPrev=null;
 const onUi=e=>e.target.closest&&e.target.closest('button,a');
@@ -463,14 +575,14 @@ addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;const a=e.code;
   if((a==='Enter'||a==='Space')&&onUi(e)&&!(state==='hero'&&onUi(e).classList.contains('hero')))return;
   if(/^Arrow|^Space$|^Enter$/.test(a))e.preventDefault();
-  K[a]=true;if(e.repeat)return;if(a==='KeyF'){full();return}
+  K[a]=true;if(e.repeat)return;
   if(choosing()){if(/ArrowLeft|KeyA/.test(a))pickMove(-1);if(/ArrowRight|KeyD/.test(a))pickMove(1);if(/ArrowUp|KeyW/.test(a))pickMove(-1,true);if(/ArrowDown|KeyS/.test(a))pickMove(1,true);const n=/^Digit([1-9])$/.exec(a);if(n)row()[n[1]-1]?.click();if(a==='Enter'||a==='Space')pickTake();return}
   if(a==='Space'||a==='ShiftLeft'||a==='ShiftRight'){if(state==='play')dashKey=true}
   if((a==='Space'||a==='Enter')&&state!=='play')go();
   if(a==='KeyP'||a==='Escape')pause();if(a==='KeyM')mute();
 });
 addEventListener('keyup',e=>{K[e.code]=false});
-addEventListener('blur',()=>{for(const k in K)K[k]=false;mouse.down=false;sticks={};if(state==='play')pause()});
+addEventListener('blur',()=>{for(const k in K)K[k]=false;mouse.down=dashKey=false;sticks={};padPrev=null;if(state==='play')pause()});
 addEventListener('contextmenu',e=>{if(e.target===cv)e.preventDefault()});
 cv.addEventListener('pointerdown',e=>{
   wake();if(e.pointerType==='mouse'){mouse.x=e.clientX;mouse.y=e.clientY;mouse.used=true;if(e.button===2)dashKey=true;else mouse.down=true;return}
@@ -481,23 +593,28 @@ addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mouse.x=e.clientX
 const lift=e=>{wake();if(e.pointerType==='mouse')mouse.down=false;delete sticks[e.pointerId]};
 addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
 $('flap').addEventListener('pointerdown',e=>{e.preventDefault();if(state==='play')dashKey=true});
-for(const[i,f]of[['go',go],['pause',()=>{wake();pause()}],['mute',mute],['full',full]])$(i).addEventListener('click',()=>{f();$(i).blur()});
+for(const[i,f]of[['go',go],['pause',()=>{wake();pause()}],['mute',mute]])$(i).addEventListener('click',()=>{f();$(i).blur()});
 // one controller, read into the same shape whatever its layout
 function readPad(p){
   const std=p.mapping==='standard',B=i=>!!p.buttons[i]?.pressed,A=i=>p.axes[i]||0,dead=(x,y)=>Math.hypot(x,y)<.25?[0,0]:[x,y];
-  let[lx,ly]=dead(A(0),A(1));const[rx,ry]=std?dead(A(2),A(3)):p.axes.length>5?dead(A(2),A(5)):[0,0]; // SN30 Pro: right stick is axes 2 and 5
+  let [lx,ly]=dead(A(0),A(1));
+  // Compact Xbox layouts expose X/Y on 2/3 and triggers on 4/5.
+  // Raw HID layouts (including the SN30 Pro) can leave gaps before Y.
+  const compactXbox=/xbox|vendor:\s*045e/i.test(p.id)&&p.axes.length<=8;
+  const vertical=std||compactXbox||p.axes.length<6?3:5;
+  const [rx,ry]=dead(A(2),A(vertical));
   let h=[0,0];if(std)h=[B(15)-B(14),B(13)-B(12)];else if(p.axes.length>9&&A(9)&&Math.abs(A(9))<=1.01){const k=Math.round((A(9)+1)*3.5);h=[[0,1,1,1,0,-1,-1,-1][k],[-1,-1,0,1,1,1,0,-1][k]]}
   if(h[0]||h[1])[lx,ly]=h;
   return{lx,ly,rx,ry,a:B(0),s:B(std?9:11),d:B(0)||B(1)||(std?[4,5,6,7]:[6,7,8,9]).some(B),ok:B(0)||B(1)||B(std?9:11)};
 }
 function pad(){
-  let ps=[];try{ps=[...navigator.getGamepads()].filter(q=>q&&q.connected)}catch(e){}
-  if(!ps.length)return null;
+  const ps=arcade.pads();
+  if(!ps.length){padPrev={};return null}
   // every connected controller counts (an 8BitDo and an Xbox pad may both be paired): the stick pushed furthest wins, buttons add up
   const all=ps.map(readPad),big=(x,y)=>all.reduce((m,q)=>Math.hypot(q[x],q[y])>Math.hypot(m[0],m[1])?[q[x],q[y]]:m,[0,0]),any=k=>all.some(q=>q[k]);
   const[lx,ly]=big('lx','ly'),[rx,ry]=big('rx','ry');
   const now={a:any('a'),s:any('s'),d:any('d'),n:Math.round(lx)||Math.round(rx),v:Math.round(ly)||Math.round(ry),ok:any('ok')},was0=padPrev||now;padPrev=now;
-  if(now.s&&!was0.s&&!choosing())state==='play'||state==='paused'?pause():go();
+  if(now.s&&!was0.s&&!choosing()){state==='play'||state==='paused'?pause():go();return null}
   if(choosing()){if(now.n&&!was0.n)pickMove(now.n);else if(now.v&&!was0.v&&!now.n)pickMove(now.v,true);if(now.ok&&!was0.ok&&pickT<=0)pickTake()}
   else if(state==='play'){if(now.d&&!was0.d)dashKey=true}else if(now.a&&!was0.a)go();
   return{lx,ly,rx,ry};
@@ -576,8 +693,7 @@ function think(e,dt){
   if(!e.dead&&d<e.r+6&&me.dash<=0&&e.mode!=='leap')wound(e.x,e.y);
 }
 function update(dt){
-  const g=pad();if(toastT>0)toastT-=dt;$('toast').style.opacity=toastT>0&&state==='play'?Math.min(1,toastT*3):0;
-  if(state==='paused')return;
+  const g=pad();if(state==="paused")return;if(toastT>0)toastT-=dt;$('toast').style.opacity=toastT>0&&state==='play'?Math.min(1,toastT*3):0;
   clock+=dt;shake=Math.max(0,shake-dt);hurtT=Math.max(0,hurtT-dt);
   for(const b of bits){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=1-3*dt;b.vy*=1-3*dt;b.t-=dt}bits=bits.filter(b=>b.t>0);for(const p of pools)p.t-=dt;pools=pools.filter(p=>p.t>0);
   if(state==='pick'){dashKey=false;pickT-=dt;return}
@@ -693,12 +809,12 @@ function draw(){
 /* ---------- boot ---------- */
 function size(){const d=devicePixelRatio||1,w=innerWidth,h=innerHeight;S=Math.max(1,Math.round(Math.sqrt(w*h/104000)*d))/d;VW=cv.width=Math.ceil(w/S);VH=cv.height=Math.ceil(h/S);cv.style.width=VW*S+'px';cv.style.height=VH*S+'px';c.imageSmoothingEnabled=false}
 addEventListener('resize',()=>{size();draw()});
-let last=0;function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(frame)}
+let last=0;function frame(t){const dt=Math.min(.04,(t-last)/1000||0);last=t;update(dt);if(state!=='paused')draw();requestAnimationFrame(frame)}
 size();showMute();hud();attract();
-menu('Крылья огня',matchMedia('(pointer:coarse)').matches?'Левый палец управляет полётом, правый целится и плюётся ядом. Собирай фрукты: те, что с сердечком, лечат.':'Xbox: левый стик для полёта, правый для яда, LB или RB для рывка. Клавиатура: WASD, мышь, пробел. Собирай фрукты: те, что с сердечком, лечат.','Играть',true);
+menu('Крылья огня','Отбей волны врагов и победи девять боссов. '+(matchMedia('(pointer:coarse)').matches?'Левый палец управляет полётом, правый целится и плюётся ядом. Собирай фрукты: те, что с сердечком, лечат.':'Xbox: левый стик для полёта, правый для яда, LB или RB для рывка. Клавиатура: WASD, мышь, пробел. Собирай фрукты: те, что с сердечком, лечат.'),'Играть',true);
 for(let i=0;i<50;i++)update(.016);draw();requestAnimationFrame(frame);
 }
 </script>
-<script src="library.js"></script>
+
 </body>
 </html>
